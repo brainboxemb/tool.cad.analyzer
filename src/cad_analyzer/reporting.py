@@ -45,7 +45,7 @@ def render(snapshot, recommendations):
         lines.append(f"- **{cell(hint['entity']['name'])}:** {cell(hint['message'])} (response indexes {hint['evidence']})")
     if not recommendations:
         lines.append("No hints from the currently implemented rules.")
-    lines += ["", "## Scope", "", "Raw evidence is in the capture's responses.json. Response indexes are zero-based. Feature details not requested are unknown. This report does not reconstruct user actions or verify geometric equivalence.", ""]
+    lines += ["", "## Scope", "", "Raw evidence is in the capture response files. Response indexes are zero-based global indexes; snapshot.json coverage.evidence_files maps each index to its file and local index. Feature details not requested are unknown. This report does not reconstruct user actions or verify geometric equivalence.", ""]
     return "\n".join(lines)
 
 

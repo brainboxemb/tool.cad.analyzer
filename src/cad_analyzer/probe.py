@@ -25,8 +25,7 @@ def run_probe(out: Path, fixture: Path, cli: str) -> None:
         result = run_cli(cli, args)
         (folder / "edit.stdout.txt").write_text(result.stdout, encoding="utf-8")
         (folder / "edit.stderr.txt").write_text(result.stderr, encoding="utf-8")
-        evidence = capture(native, folder / "capture", cli=cli,
-                           features=step["features"], sketches=step["sketches"])
+        evidence = capture(native, folder / "capture", cli=cli)
         index.append({"revision": step["revision"], "parent": previous.parent.name if previous else None,
                       "source_sha256": evidence["source_sha256"],
                       "request_count": evidence["request_count"],
