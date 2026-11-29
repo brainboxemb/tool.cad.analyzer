@@ -23,3 +23,18 @@ for s in snapshot["sketches"]:
     d = s["detail"]
     print("SKETCH", d["id"], d["name"], "DOF", d.get("dof"), "status", d.get("status"), "curves", len(d.get("curves", [])))
 print("HINTS", (root / "report/hints.json").read_text())
+
+# Concrete reconstruction content, not merely a feature count.
+context = (root / "report/design-context.md").read_text()
+import re
+blocks = [json.loads(b) for b in re.findall(r"~~~json\n(.*?)\n~~~", context, re.S)]
+for item in snapshot["features"]:
+    assert item["detail"] in blocks
+for item in snapshot["sketches"]:
+    for key in ("points", "curves", "constraints", "profiles"):
+        assert item["detail"][key] in blocks
+    assert any(isinstance(b, dict) and b.get("world_plane") == item["detail"]["world_plane"] for b in blocks)
+assert snapshot["parameters"] in blocks
+assert snapshot["bodies"] in blocks
+assert snapshot["components"] in blocks
+print("WALL_HOOK_CONTEXT", len(context.encode()), "bytes", len(blocks), "JSON blocks; exact native reconstruction fields retained")

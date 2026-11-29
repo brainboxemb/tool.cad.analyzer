@@ -41,3 +41,7 @@ The exported cad-analyzer distribution (import cad_analyzer) belongs under cadli
 The copy-ready external project is owned by template.cad.analysis-project. It uses saved model.sc or numbered revisions/*.sc, optional analysis.yml enabled flags, the pinned analyzer dependency and offline Hugo/Hextra presentation. The user explicitly chose no SCons and no elaborate incremental build/cache infrastructure. The analyzer provides reusable domain stages but does not schedule generic builds. Do not require per-checkpoint CI configuration.
 
 Prioritize real-design interpretation, reliable feature/dependency relationships, parameter and sketch analysis, assembly semantics, evidence-backed modeling recommendations and Forge translation guidance. Keep live monitoring deferred. No unsupported inference should be represented as fact.
+
+## Reconstruction dossier
+
+Generate a standalone design-context.md directly from the normalized snapshot. Preserve exact native feature definitions, inputs, selectors, order and omissions; separate sketch-local and world frames; include native parameters, assembly placement and final measurements. The website links both rendered context and the downloadable text. The analyzer does not invoke an AI model or emit guessed Forge code. The goal is to enable a separate human or AI consumer to reconstruct a design with the target API documentation, followed by independent verification. Generic derived relationships and suggestions remain separate from captured facts.

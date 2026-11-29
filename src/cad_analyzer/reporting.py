@@ -7,6 +7,7 @@ from .analysis import compare, hints
 from .model import read_json
 from .patterns import observations
 from .assembly import inventory
+from .design_context import render_context
 
 
 def cell(value):
@@ -65,6 +66,7 @@ def report(capture_dir: Path, out: Path):
     write_json(out / "patterns.json", observations(snapshot))
     write_json(out / "assembly.json", inventory(snapshot))
     (out / "report.md").write_text(render(snapshot, recommendations), encoding="utf-8")
+    (out / "design-context.md").write_text(render_context(snapshot, recommendations), encoding="utf-8")
     return snapshot
 
 

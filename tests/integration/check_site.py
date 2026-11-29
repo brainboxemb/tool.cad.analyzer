@@ -34,9 +34,12 @@ for row in rows:
     assert "Feature history" in html and "Modeling hints" in html
     assert hashlib.sha256((data / "model.sc").read_bytes()).hexdigest() == row["sha256"]
     assert (data / "preview.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
-    for filename in ("preview.png", "model.sc", "report/snapshot.json", "report/hints.json", "capture/capture.json"):
+    for filename in ("preview.png", "model.sc", "report/snapshot.json", "report/hints.json", "report/design-context.md", "capture/capture.json"):
         assert (data / filename).is_file()
         assert any(url.endswith(f"data/{owner}/{rev}/{filename}") for url in parser.urls), (path, filename)
+    context = (path.parent.parent / f"{rev}-context/index.html").read_text()
+    assert "Ordered native feature history" in context and "Sketch reconstruction" in context
+    assert f"{rev}-context/" in html
     if (data / "report/diff.json").exists():
         assert "Changes from previous checkpoint" in html
         assert any(url.endswith(f"data/{owner}/{rev}/report/diff.json") for url in parser.urls)
