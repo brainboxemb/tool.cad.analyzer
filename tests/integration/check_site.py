@@ -8,8 +8,8 @@ import sys
 site = Path(sys.argv[1])
 manifest = json.loads((site / "data/project.json").read_text())
 rows = manifest["analyses"]
-assert len(rows) == 13, rows
-assert len({r["analysis"] for r in rows}) == 6
+assert len(rows) == 14, rows
+assert len({r["analysis"] for r in rows}) == 7
 assert (site / "index.html").is_file()
 
 
@@ -49,4 +49,4 @@ for row in rows:
         assert any(url.endswith(f"data/{owner}/{rev}/report/diff.json") for url in parser.urls)
     print(owner, rev, "features", row["features"], "hints", row["hints"], flush=True)
 assert sum(1 for p in site.glob("data/*/*/report/diff.json")) == 7
-print("Verified 6 analysis owners, 13 rendered reports and previews, 7 revision diffs")
+print("Verified 7 analysis owners, 14 rendered reports and previews, 7 revision diffs")

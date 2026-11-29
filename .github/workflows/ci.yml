@@ -43,7 +43,8 @@ jobs:
           docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python tests/integration/check_patterns.py build/patterns
           docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python tests/integration/check_assembly.py build/assembly
           PYTHONPATH=src python3 tests/integration/check_auto.py build
-          python3 modules/smoke/fetch_wall_hook.py build/wall-hook/model.sc
+          python3 modules/smoke/fetch_catalog.py wall-hook build/wall-hook/model.sc
+          python3 modules/smoke/fetch_catalog.py hub75-frame-coupler-middle build/middle-coupler/model.sc
           python3 examples/smoke-project/stage.py build build/smoke-project
           docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python -m cad_analyzer.cli build build/smoke-project --out build/site-source --title "CAD Analyzer smoke project" --source-ref "$GITHUB_SHA"
       - name: Build and verify public presentation
@@ -52,6 +53,7 @@ jobs:
           hugo --source build/site-source --destination "$PWD/build/site" --baseURL "https://brainboxemb.github.io/tool.cad.analyzer/"
           python3 tests/integration/check_site.py build/site
           python3 tests/integration/check_wall_hook.py build/site/data/wall-hook/model
+          python3 tests/integration/check_middle_coupler.py build/site/data/middle-coupler/model
       - uses: actions/upload-artifact@v7
         with:
           name: pages-site
