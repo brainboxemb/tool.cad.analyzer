@@ -16,9 +16,9 @@ class OutlineTests(unittest.TestCase):
         self.assertIn("| 8 | 7 | sketch |", md)
         self.assertNotIn("| 9 | 7 | sketch |", md)
         self.assertIn("| 10 | 99 (not in captured timeline) | features |", md)
-        self.assertIn("future: 42", md)
+        self.assertIn("Future | 42", md)
         self.assertIn("Definition not captured", md)
-        self.assertIn('distance="x*2"', md)
+        self.assertIn('x*2', md)
 
     def test_selection_summary_only(self):
         self.assertIn("edges: 3 selectors", definition_summary({"edges": [[1,2,3]] * 3}))

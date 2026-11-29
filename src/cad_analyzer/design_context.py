@@ -27,12 +27,12 @@ def render_context(snapshot, recommendations):
     lines = [
         "# Design reconstruction context", "",
         "This document describes a saved CAD state, not the original script or edit chronology.",
-        "Use the native timeline order, coordinate frames, definitions and selectors below.",
+        "Start with the design overview and step-by-step construction guide. The technical appendix retains exact native records for reconstruction.",
         "Consult the target CAD API separately. Preserve editable history; verify the rebuilt geometry.",
         "Do not invent missing dimensions, constraints, body identities or design intent.", "",
     ]
     lines.extend(construction_outline(snapshot))
-    lines.extend(["## Source and coverage"])
+    lines.extend(["## Technical appendix", "", "The following records preserve exact captured definitions and selectors. Read the guide above first.", "", "### Source and coverage"])
     coverage = snapshot["coverage"]
     _json(lines, "Source identity and document units:", {
         "source": snapshot["source"], "units": snapshot["document"]["units"],

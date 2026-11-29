@@ -9,22 +9,18 @@ from .patterns import observations
 from .assembly import inventory
 from .design_context import render_context
 from .construction import construction_outline
+from .sketch_view import write_sketches
 
 
 def cell(value):
     return str(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("|", "&#124;").replace("\n", " ").replace("\r", " ")
 
 
-def render(snapshot, recommendations):
+def render(snapshot, recommendations, diagrams=None):
     lines = ["# CAD design analysis", "", f"Source: {cell(snapshot['source']['name'])}",
              f"SHA-256: {snapshot['source']['sha256']}", f"Engine: {cell(snapshot['source']['version'])}",
-             "", "## Feature history", "", "| ID | Name | Type | Operation | State | Definition |", "| --- | --- | --- | --- | --- | --- |"]
-    for item in snapshot["features"]:
-        row, detail = item["summary"], item["detail"]
-        state = "suppressed" if row.get("suppressed") else "rolled back" if row.get("rolled_back") else "active"
-        operation = detail["definition"].get("operation", "—") if detail else "unknown"
-        lines.append("| " + " | ".join(map(cell, [row["id"], row["name"], row["type"], operation, state, "captured" if detail else "not requested"])) + " |")
-    lines += [""] + construction_outline(snapshot)
+             "", "## Feature history", "", "The construction guide below explains the saved model in timeline order.", ""]
+    lines += construction_outline(snapshot, diagrams)
     lines += ["", "## Parameters", "", "| Name | Expression | Value | Unit | Uses |", "| --- | --- | --- | --- | --- |"]
     for p in snapshot["parameters"]:
         lines.append("| " + " | ".join(map(cell, [p["name"], p.get("expression"), p.get("value"), p.get("unit"), ", ".join(p.get("uses", []))])) + " |")
@@ -67,7 +63,8 @@ def report(capture_dir: Path, out: Path):
     write_json(out / "hints.json", recommendations)
     write_json(out / "patterns.json", observations(snapshot))
     write_json(out / "assembly.json", inventory(snapshot))
-    (out / "report.md").write_text(render(snapshot, recommendations), encoding="utf-8")
+    diagrams = write_sketches(snapshot, out)
+    (out / "report.md").write_text(render(snapshot, recommendations, diagrams), encoding="utf-8")
     (out / "design-context.md").write_text(render_context(snapshot, recommendations), encoding="utf-8")
     return snapshot
 

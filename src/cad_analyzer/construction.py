@@ -1,5 +1,6 @@
-"""Readable, deliberately non-inferential construction outline from native records."""
+"""Readable construction guide from typed native records; exact evidence stays separate."""
 import json
+from .sketch_view import point_labels
 
 
 def compact(value):
@@ -10,63 +11,190 @@ def cell(value):
     return str(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("|", "&#124;").replace("\n", " ").replace("\r", " ")
 
 
+def val(value):
+    if value is None:
+        return "Not captured"
+    if isinstance(value, str):
+        return value
+    return compact(value)
+
+
+def table(headers, rows):
+    return ["| " + " | ".join(headers) + " |",
+            "| " + " | ".join("---" for _ in headers) + " |"] + [
+            "| " + " | ".join(cell(val(x)) for x in row) + " |" for row in rows]
+
+
 def definition_summary(definition):
-    """Retain unknown fields; shorten only long selection arrays in the outline."""
     parts = []
     for key, value in definition.items():
         if key in ("edges", "faces") and isinstance(value, list):
             parts.append(f"{key}: {len(value)} selectors (exact values in context)")
         elif isinstance(value, dict):
-            parts.append(f"{key}: " + ", ".join(f"{k}={compact(v)}" for k, v in value.items()))
+            parts.append(f"{key}: " + ", ".join(f"{k}={compact(v)}" for k,v in value.items()))
         else:
             parts.append(f"{key}: {compact(value)}")
     return "; ".join(parts) or "No definition fields"
 
 
-def construction_outline(snapshot):
-    lines = ["## Construction outline", "",
-             "Read in native timeline order. The following is a compact view, not executable code. "
-             "All exact selectors and full native records are in the design context.", "",
-             "| Step | Feature | State | Definition |", "| ---: | --- | --- | --- |"]
-    for i, item in enumerate(snapshot["features"], 1):
-        row, d = item["summary"], item["detail"]
-        state = "suppressed" if row.get("suppressed") or (d or {}).get("suppressed") else "rolled back" if row.get("rolled_back") or (d or {}).get("rolled_back") else "active"
-        summary = definition_summary(d["definition"]) if d and isinstance(d.get("definition"), dict) else "Definition not captured"
-        lines.append("| " + " | ".join(map(cell, [i, f"{row['id']} — {row.get('name', '')} ({row.get('type', '')})", state, summary])) + " |")
-    lines.extend(["", "## Explicit construction references", "",
-                  "Only typed sketch and pattern references are listed here. Body names, timeline adjacency and equal values do not prove feature dependencies.", "",
-                  "| Consumer feature | Referenced feature | Native field |", "| ---: | ---: | --- |"])
+def state(item):
+    row, d = item["summary"], item["detail"] or {}
+    return "suppressed" if row.get("suppressed") or d.get("suppressed") else "rolled back" if row.get("rolled_back") or d.get("rolled_back") else "active"
+
+
+def describe(d, sketch=None):
+    if not d or not isinstance(d.get("definition"), dict):
+        return "Definition not captured"
+    v = d["definition"]
+    t = d.get("type")
+    get = lambda key: val(v.get(key))
+    if t == "sketch":
+        plane = v.get("plane", {})
+        name = plane.get("name", plane.get("type", "unknown")) if isinstance(plane, dict) else val(plane)
+        return f"Draw sketch on {name}; {len(sketch['curves'])} captured curves." if sketch and "curves" in sketch else f"Draw sketch on {name}."
+    if t == "extrude":
+        e = v.get("extent", {})
+        extent = "through all" if e.get("through_all") else val(e.get("distance")) + " mm (expression)"
+        return f"Extrude sketch {get('sketch')} — {get('operation').replace('_',' ')}, {extent}, {val(e.get('direction'))}."
+    if t == "fillet":
+        return f"Round selected edges: radius {get('radius')} mm."
+    if t == "chamfer":
+        return f"Bevel selected edges: distance {get('distance')} mm."
+    if t == "cylinder":
+        return f"Cylinder {get('operation').replace('_',' ')} — radius {get('radius')}, height {get('height')}, axis {get('axis')}."
+    if t == "hole":
+        h = v.get("hole", {})
+        return f"Create {val(h.get('type'))} hole, diameter {get('diameter')} mm, depth {get('depth')} mm, at {get('position')}."
+    if t == "box":
+        return f"Box {get('operation').replace('_',' ')} — {get('length')} × {get('width')} × {get('height')} mm."
+    if t == "pattern":
+        return f"Pattern features {get('features')} ({val(v.get('pattern', {}).get('type'))})."
+    return definition_summary(v)
+
+
+def properties(definition):
+    labels = {"component":"Component ID","sketch":"Source sketch ID","body_names":"Result body names",
+              "body":"Target body","participants":"Participating bodies","targets":"Target bodies",
+              "position":"Position (native XYZ)","base":"Base (native XYZ)","axis":"Axis vector",
+              "direction":"Direction vector","radius":"Radius expression","diameter":"Diameter expression",
+              "depth":"Depth expression","height":"Height expression","distance":"Distance expression",
+              "cs_diameter":"Countersink diameter","cs_angle":"Countersink angle"}
+    rows = []
+    for k,v in definition.items():
+        if k in ("edges","faces") and isinstance(v,list):
+            rows.append((k.capitalize(),f"{len(v)} selectors (exact values in technical context)"))
+        elif isinstance(v,dict):
+            for sub,value in v.items():
+                rows.append((f"{k.capitalize()} / {labels.get(sub,sub.replace('_',' ').capitalize())}",value))
+        else:
+            rows.append((labels.get(k,k.replace('_',' ').capitalize()),v))
+    return rows
+
+
+def sketch_section(item, diagrams):
+    row, d = item["summary"], item["detail"]
+    if d is None:
+        return ["Sketch geometry not captured."]
+    lines = ["**Sketch geometry**", ""]
+    file, note = diagrams.get(row["id"], (None, ""))
+    if file:
+        lines.extend([f"![Sketch {row['id']} — captured geometry]({file})", "", note, ""])
+    elif note:
+        lines.extend([note,""])
+    plane = d.get("world_plane", {})
+    lines += table(["World frame", "XYZ"], [("Origin",plane.get("origin")),("Local u direction",plane.get("x_dir")),("Local v direction",plane.get("y_dir"))])
+    lines.extend(["", "Local u/v coordinates are not world X/Y. World XYZ below is captured separately.", ""])
+    labels = point_labels(d)
+    if d.get("points"):
+        lines += table(["Point", "Native ID", "Local (u,v)", "World (X,Y,Z)"],
+                       [(labels.get(p["id"], "Origin"),p["id"],p.get("at"),p.get("world")) for p in d["points"]])
+    lines.extend(["", "**Curves and connectivity**", ""])
+    def point(c, key):
+        p = c.get(key)
+        return labels.get(p,p) if isinstance(p,str) else p
+    rows = []
+    for c in d.get("curves", []):
+        t = c.get("type")
+        if t == "line":
+            geometry = f"{point(c,'start')} → {point(c,'end')}"
+        elif t == "circle":
+            geometry = f"Center {point(c,'center')}, R={val(c.get('radius'))}"
+        else:
+            geometry = definition_summary({k:v for k,v in c.items() if k not in ("id","type","construction","fixed","fully_constrained")})
+        rows.append((c.get("id"),t,geometry,c.get("construction")))
+    lines += table(["Curve ID","Type","Geometry","Construction"],rows)
+    lines += ["",f"Solver: {val(d.get('status'))}; remaining DOF: {val(d.get('dof'))}.",
+              f"Captured profiles: {len(d['profiles']) if isinstance(d.get('profiles'),list) else 'unknown'}."]
+    if d.get("constraints"):
+        lines += ["","**Constraints**",""] + table(["Type","Native definition"],[(c.get("type"),{k:v for k,v in c.items() if k!="type"}) for c in d["constraints"]])
+    lines.append("")
+    return lines
+
+
+def overview(snapshot):
+    lines = ["## Design overview",""]
+    lines += table(["Property","Value"],[("Bodies",len(snapshot.get("bodies",[]))),("Timeline entries",len(snapshot["features"])),
+                  ("Sketches",len(snapshot["sketches"])),("Native parameters",len(snapshot.get("parameters",[])))])
+    for body in snapshot.get("bodies",[]):
+        box = body.get("bbox",{})
+        lo,hi = box.get("min"),box.get("max")
+        if isinstance(lo,list) and isinstance(hi,list) and len(lo)==len(hi)==3:
+            size = " × ".join(f"{b-a:.8g}" for a,b in zip(lo,hi))
+        else:
+            size = "Not captured"
+        lines += ["",f"**Body: {cell(body['name'])}**",""] + table(["Measured property","Value"],[
+            ("World extent X × Y × Z (mm)",size),("Volume (mm³)",body.get("volume_mm3")),("Closed",body.get("closed"))])
+    return lines + [""]
+
+
+def construction_outline(snapshot, diagrams=None):
+    diagrams = diagrams or {}
+    sketches = {s["summary"]["id"]:s for s in snapshot["sketches"]}
+    lines = overview(snapshot)
+    lines += ["## Construction outline","",
+              "Native timeline order. Step numbers are reading order; feature IDs are native references.",""]
+    rows = []
+    for i,item in enumerate(snapshot["features"],1):
+        row,d = item["summary"],item["detail"]
+        sketch = sketches.get(row["id"],{}).get("detail")
+        rows.append((i,f"{row['id']} — {row.get('name','')}",state(item),describe(d,sketch)))
+    lines += table(["Step","Feature","State","What happens"],rows)
+    lines += ["","## Step-by-step construction",""]
+    for i,item in enumerate(snapshot["features"],1):
+        row,d = item["summary"],item["detail"]
+        sketch = sketches.get(row["id"])
+        lines += [f"### Step {i} — feature {row['id']}: {cell(row.get('name',row.get('type','')))}","",
+                  describe(d,sketch["detail"] if sketch else None), "",f"State: **{state(item)}**.",""]
+        if d and isinstance(d.get("definition"),dict):
+            lines += table(["Property","Captured value"],properties(d["definition"]))
+            if d.get("error") or d.get("warning") or d.get("omitted"):
+                lines += ["","Native errors, warnings or omitted fields: "+cell(compact({k:d[k] for k in ("error","warning","omitted") if d.get(k)}))]
+        if sketch:
+            lines += [""] + sketch_section(sketch,diagrams)
+        lines.append("")
+    lines += ["## Explicit construction references","",
+              "Typed references only; shared body names and adjacent operations are not proof of dependency.","",
+              "| Consumer feature | Referenced feature | Native field |","| ---: | ---: | --- |"]
     ids = {x["summary"]["id"] for x in snapshot["features"]}
     found = False
     for item in snapshot["features"]:
         d = item["detail"]
-        if not d or not isinstance(d.get("definition"), dict):
+        if not d or not isinstance(d.get("definition"),dict):
             continue
         definition = d["definition"]
         refs = []
         if d.get("type") == "extrude" and type(definition.get("sketch")) is int:
-            refs.append(("sketch", definition["sketch"]))
-        if d.get("type") == "pattern" and isinstance(definition.get("features"), list):
-            refs.extend(("features", ref) for ref in definition["features"] if type(ref) is int)
-        for field, ref in refs:
+            refs.append(("sketch",definition["sketch"]))
+        if d.get("type") == "pattern" and isinstance(definition.get("features"),list):
+            refs.extend(("features",ref) for ref in definition["features"] if type(ref) is int)
+        for field,ref in refs:
             found = True
             target = str(ref) if ref in ids else f"{ref} (not in captured timeline)"
             lines.append(f"| {item['summary']['id']} | {target} | {field} |")
     if not found:
-        lines.extend(["", "No explicit references recognized by the current outline rules."])
-    lines.extend(["", "## Sketch geometry outline", "",
-                  "Coordinates below are native **sketch-local** coordinates (u, v). "
-                  "Use the given world plane to transform them to XYZ. Full constraints, profiles and exact fields remain in the context."])
-    for item in snapshot["sketches"]:
-        d = item["detail"]
-        lines.extend(["", f"### Sketch {item['summary']['id']}", ""])
-        if d is None:
-            lines.append("Geometry not captured.")
-            continue
-        lines.append("World plane: " + cell(compact(d.get("world_plane", "unknown"))))
-        lines.extend(["", "| Curve ID | Type | Construction | Geometry (local) |", "| --- | --- | --- | --- |"])
-        for curve in d.get("curves", []):
-            geometry = {k: v for k, v in curve.items() if k not in ("id", "type", "construction", "fixed", "fully_constrained")}
-            lines.append("| " + " | ".join(map(cell, [curve.get("id", "unknown"), curve.get("type", "unknown"), curve.get("construction", "unknown"), compact(geometry)])) + " |")
-    lines.append("")
-    return lines
+        lines += ["","No explicit references recognized."]
+    # Partial captures can contain a sketch without a corresponding feature summary.
+    for key,item in sketches.items():
+        if key not in ids:
+            lines += ["",f"### Additional captured sketch {key}",""] + sketch_section(item,diagrams)
+    return lines + [""]
