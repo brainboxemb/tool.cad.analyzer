@@ -88,7 +88,8 @@
     ],
     "features": [
       "Plate extrusion",
-      "Seed cut"
+      "Seed cut",
+      "RectangularPattern1"
     ],
     "sketches": [
       "Base",

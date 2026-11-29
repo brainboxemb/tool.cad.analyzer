@@ -1,8 +1,8 @@
 """Synthetic negative/positive tests of the narrow pattern rule."""
-import copy
 import unittest
 
 from cad_analyzer.rules import repeated_cut_hints
+from cad_analyzer.patterns import observations
 
 
 def snapshot(centers=((-16, 0), (0, 0), (16, 0))):
@@ -51,3 +51,9 @@ class RuleTests(unittest.TestCase):
                 s["features"].insert(4, {"summary": {"id": 99}, "detail": None, "evidence": [0]})
             with self.subTest(change=change):
                 self.assertEqual(repeated_cut_hints(s), [])
+
+    def test_native_pattern_observation_does_not_infer_missing_definition(self):
+        data = {"features": [{"summary": {"id": 5, "name": "Pattern", "type": "RectangularPatternFeature"}, "detail": None, "evidence": [1]}], "sketches": []}
+        row, = observations(data)
+        self.assertIsNone(row["definition"])
+        self.assertEqual(row["kind"], "native_rectangular_feature_pattern")

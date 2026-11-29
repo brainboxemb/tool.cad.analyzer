@@ -7,17 +7,37 @@
     "individual": {
       "cut_features": 3,
       "total_features": 8,
-      "hint": true
+      "hint": true,
+      "native_patterns": []
     },
     "feature-pattern": {
       "cut_features": 1,
       "total_features": 5,
-      "hint": false
+      "hint": false,
+      "native_patterns": [
+        "native_rectangular_feature_pattern"
+      ]
     },
     "sketch-pattern": {
       "cut_features": 1,
       "total_features": 4,
-      "hint": false
+      "hint": false,
+      "native_patterns": [
+        "native_sketch_pattern_constraints"
+      ]
     }
-  }
+  },
+  "bbox": {
+    "min": [
+      -30,
+      -10,
+      0
+    ],
+    "max": [
+      30,
+      10,
+      4
+    ]
+  },
+  "faces": 9
 }

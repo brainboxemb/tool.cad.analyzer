@@ -26,6 +26,14 @@ for name, contract in expected["strategies"].items():
     assert len(snapshot["bodies"]) == 1
     body = snapshot["bodies"][0]
     assert math.isclose(body["volume_mm3"], expected["volume_mm3"], abs_tol=1e-6), (name, body)
+    assert body["bbox"] == expected["bbox"], (name, body["bbox"])
+    assert body["faces"] == expected["faces"], (name, body["faces"])
+    native_patterns = read_json(root / "report/patterns.json")
+    assert [row["kind"] for row in native_patterns] == contract["native_patterns"], (name, native_patterns)
+    if name == "feature-pattern":
+        assert native_patterns[0]["definition"] is not None
+    if name == "sketch-pattern":
+        assert len(native_patterns[0]["constraints"]) == 4
     repeated = [h for h in hints if h["rule"] == "feature.repeated_circle_cuts"]
     assert bool(repeated) == contract["hint"], (name, hints)
     if repeated:
@@ -35,7 +43,7 @@ for name, contract in expected["strategies"].items():
         assert math.isclose(facts["diameter_mm"], expected["diameter_mm"], abs_tol=1e-6)
     row = {"strategy": name, "features": len(features), "cut_features": len(cuts),
            "volume_mm3": body["volume_mm3"], "bbox": body["bbox"], "faces": body.get("faces"),
-           "pattern_hint": bool(repeated), "timeline": [f["summary"] for f in features]}
+           "pattern_hint": bool(repeated), "native_patterns": [row["kind"] for row in native_patterns], "timeline": [f["summary"] for f in features]}
     summary.append(row)
     print(row, flush=True)
 write_json(out / "comparison.json", summary)

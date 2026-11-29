@@ -69,9 +69,10 @@ def repeated_cut_hints(snapshot):
         if len(run) < 3:
             continue
         candidates = [x[1] for x in run]
-        # Fit a line using the most distant pair, then sort by projection.
+        # Choose a well-separated baseline in linear time, then sort by projection.
         centers = [x[4] for x in candidates]
-        a, b = max(((a, b) for a in centers for b in centers), key=lambda ab: math.dist(*ab))
+        a = centers[0]
+        b = max(centers, key=lambda p: math.dist(a, p))
         length = math.dist(a, b)
         if length <= 1e-6:
             continue
