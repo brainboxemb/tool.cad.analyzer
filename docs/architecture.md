@@ -34,43 +34,10 @@ Start small; introduce modules as needed rather than empty layers. No dedicated 
 
 The project layer discovers owners under analysis/, captures .sc inputs, compares only explicitly numbered revision folders and renders native previews. It generates Markdown content and downloadable evidence for a shipped Hugo/Hextra shell. It is not a second CAD engine or a generic CAD CI scheduler. The smoke consumer stages independent native fixture outputs and invokes the same project CLI. The CI artifact and separate Pages deployment keep CAD execution independent of publication. Full rebuilds are intentional for initial qualification; incremental caching and external consumer integration follow. Live session observation is phase 2.
 
-## Package and consumer boundary
+## Public package and simple consumer boundary
 
-The current cad-analyzer distribution (import cad_analyzer) is the analyzer product. Retain one canonical implementation in this repository; expose stage operations through a documented Python API and thin CLI. Build a wheel and exercise it from an isolated consumer working directory. During development the smoke consumer uses a wheel built from the exact candidate commit; external consumers will pin a released version or explicitly qualified source revision. Do not duplicate the analyzer code in a consumer, or require access to this repository's checkout at runtime.
+The exported cad-analyzer distribution (import cad_analyzer) belongs under cadlib/ with its own packaging and tests, mirroring Forge's public/internal split. Internal qualification and release tools belong under modules/. Do not include internal tools in the public wheel. Qualify the wheel from an isolated consumer, not a source-tree import.
 
-Proposed consumer layout (qualify in examples/smoke-project before external adoption):
+The copy-ready external project is owned by template.cad.analysis-project. It uses saved model.sc or numbered revisions/*.sc, optional analysis.yml enabled flags, the pinned analyzer dependency and offline Hugo/Hextra presentation. The user explicitly chose no SCons and no elaborate incremental build/cache infrastructure. The analyzer provides reusable domain stages but does not schedule generic builds. Do not require per-checkpoint CI configuration.
 
-    cad-ci.yml
-    .github/workflows/
-    modules/
-      analyzer/
-        ci.yml
-        builder.yml
-        pyproject.toml
-        src/
-        tests/
-      pages/
-        ci.yml
-        builder.yml
-        pyproject.toml
-        src/
-        tests/
-    analysis/
-      <owner>/
-        ci.yml
-        analysis.yml (optional)
-        model.sc OR revisions/NNN-name.sc
-
-Exact builder locations and module discovery must follow the released CAD-CI schema; use builder aliases, not a new local executor. Avoid empty wrapper packages where no consumer-specific Python is needed. Analysis owners do not own executable orchestration. Root cad-ci.yml owns dependency pins, discovery and shared CI policy, item ci.yml owns build identity/selection, analysis.yml owns domain settings (analysis, previews and publication metadata). No build.yml unless a demonstrated need remains after using shared targeted selection.
-
-### Stage and freshness contract (proposed)
-
-- Native capture: source bytes, exact engine/runtime and capture implementation.
-- Native preview: source bytes, exact engine/runtime, renderer implementation and preview options.
-- Offline normalization, analysis, rules, report: raw evidence and relevant analyzer implementation/configuration.
-- Revision difference: current and preceding normalized snapshots within the same declared lineage.
-- Pages: complete accepted durable output and presentation implementation/configuration; no native execution.
-
-Use lib.py.cad.ci and tool.cad.ci for build planning, SCons dependency/freshness/cache, durable scope updates and publication. Qualify how per-checkpoint/stage dependencies can be expressed with the released interface; if generic mechanics are missing, raise the issue with their owner. Do not implement an analyzer-specific cache, Git diff scheduler or durable publisher. No-op runs must do no native analysis or preview work. Add/edit/delete tests must establish the correct affected set and removal of stale results. A failed candidate must not replace the accepted durable scope.
-
-The current monolithic project CLI and artifact site are a qualified prototype, not proof of incremental build support. Replace or adapt the prototype only after the new staged smoke path passes. Live monitoring remains phase 2.
+Prioritize real-design interpretation, reliable feature/dependency relationships, parameter and sketch analysis, assembly semantics, evidence-backed modeling recommendations and Forge translation guidance. Keep live monitoring deferred. No unsupported inference should be represented as fact.
