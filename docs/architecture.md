@@ -29,3 +29,7 @@ Initial rules investigate repeated cuts / regular holes, repeated dimensions, sk
 - tests/unit, tests/functional, tests/integration, tests/fixtures: separate test code and evidence/expectations; document each scenario.
 
 Start small; introduce modules as needed rather than empty layers. No dedicated runtime image, database, GUI or additional MCP server in the initial scope.
+
+## Saved-design projects (phase 1)
+
+The project layer discovers owners under analysis/, captures .sc inputs, compares only explicitly numbered revision folders and renders native previews. It generates Markdown content and downloadable evidence for a shipped Hugo/Hextra shell. It is not a second CAD engine or a generic CAD CI scheduler. The smoke consumer stages independent native fixture outputs and invokes the same project CLI. The CI artifact and separate Pages deployment keep CAD execution independent of publication. Full rebuilds are intentional for initial qualification; incremental caching and external consumer integration follow. Live session observation is phase 2.

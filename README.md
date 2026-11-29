@@ -20,3 +20,14 @@ Native commands require SolidCraft CLI 0.50.0 (or use the existing v0.3.8 runtim
 The probe creates disposable designs, saves explicit checkpoints and captures their native responses. Offline reporting produces a provisional normalized snapshot, Markdown, evidence-backed hints and checkpoint differences. The trajectory command requires explicit parent lineage; it does not match arbitrary unrelated models. Live monitoring is not implemented.
 
 See [plan](docs/plan.md), [architecture](docs/architecture.md), [inspection research](docs/research/solidcraft-inspection.md) and [handoff](docs/handoff.md).
+
+## Saved-design projects and Pages
+
+```sh
+cad-analyzer build path/to/project --out build/site-source
+hugo --source build/site-source --destination /absolute/path/to/site --baseURL https://example.github.io/project/
+```
+
+Inputs are `analysis/<owner>/model.sc` or `analysis/<owner>/revisions/NNN-name.sc`. Numbered filenames declare lineage; independent designs use separate owners. No metadata file is required. The build produces a Hugo/Hextra source tree including PNG previews, exact native files, reports, diffs and capture evidence. Hugo and Go are required only for website rendering (Hugo extended 0.169.0, Go 1.25 in CI). The output must be new; current builds are full builds. Only publish data intended to be public.
+
+The [smoke project](examples/smoke-project/) exercises this same CLI with native fixture files. CI renders and verifies the site and uploads the `pages-site` artifact. The separate Pages workflow deploys a successful main artifact without rerunning CAD; select GitHub Actions as the Pages source in repository settings, then run Pages manually if needed.

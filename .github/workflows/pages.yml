@@ -1,0 +1,73 @@
+name: Pages
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pages: read
+concurrency:
+  group: analyzer-pages
+  cancel-in-progress: false
+
+jobs:
+  select:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.select.outputs.enabled }}
+      run_id: ${{ steps.select.outputs.run_id }}
+    steps:
+      - name: Select successful main CI and check Pages settings
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          enabled=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)
+          if [ "$enabled" != "true" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Enable Settings > Pages > Source: GitHub Actions, then run Pages manually. Successful CI already contains the site artifact."
+            exit 0
+          fi
+          mode=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          if [ "$mode" != workflow ]; then
+            echo "::error::Select GitHub Actions as the Pages source."
+            exit 1
+          fi
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&status=success&per_page=30" --jq '[.workflow_runs[] | select(.head_branch == "main" and (.event == "push" or .event == "workflow_dispatch"))][0].id')
+          if [ -z "$run_id" ] || [ "$run_id" = null ]; then
+            echo "::error::No successful main CI run found."
+            exit 1
+          fi
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: select
+    if: needs.select.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pages-site
+          run-id: ${{ needs.select.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: generated-site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: generated-site
+      - uses: actions/deploy-pages@v4
+        id: deployment

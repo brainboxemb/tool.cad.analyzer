@@ -4,6 +4,7 @@ from pathlib import Path
 
 from .adapters.solidcraft import capture
 from .reporting import report, trajectory
+from .project import build_project
 
 
 def main():
@@ -20,6 +21,12 @@ def main():
         p = sub.add_parser(action, help=help_text)
         p.add_argument("input", type=Path)
         p.add_argument("--out", type=Path, required=True)
+    build = sub.add_parser("build", help="Build a saved-design project into Hugo source")
+    build.add_argument("project", type=Path)
+    build.add_argument("--out", type=Path, required=True)
+    build.add_argument("--cli", default="solidcraft-cli")
+    build.add_argument("--title", default="CAD Analysis")
+    build.add_argument("--source-ref")
     args = parser.parse_args()
     if args.action == "capture":
         if args.summary_only and (args.feature or args.sketch):
@@ -29,8 +36,10 @@ def main():
                 sketches=[] if args.summary_only else args.sketch)
     elif args.action == "report":
         report(args.input, args.out)
-    else:
+    elif args.action == "trajectory":
         trajectory(args.input, args.out)
+    else:
+        build_project(args.project, args.out, cli=args.cli, title=args.title, source_ref=args.source_ref)
 
 
 if __name__ == "__main__":

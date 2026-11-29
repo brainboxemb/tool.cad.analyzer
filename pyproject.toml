@@ -14,3 +14,6 @@ cad-analyzer = "cad_analyzer.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+cad_analyzer = ["site/hugo.toml", "site/go.mod", "site/layouts/*.html"]

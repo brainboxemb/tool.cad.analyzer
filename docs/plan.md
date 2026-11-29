@@ -1,31 +1,28 @@
 # tool.cad.analyzer plan
 
-Canonical unfinished-work plan on main. This repository owns reusable CAD design analysis, revision comparison, reporting and modeling hints; actual design research trajectories are separate consumers.
+Canonical unfinished-work plan on main. The analyzer owns reusable read-only CAD inspection, reporting and hints; actual design research projects remain external consumers.
 
-## Current baseline
+## Baseline and lanes
 
-Initial research phase; SolidCraft 0.50.0 / CAD runtime v0.3.8 is the first qualification target. The five plate checkpoints passed native capture in PR #2. PR #3 qualified the provisional offline snapshot/report and semantic checks for the five plate checkpoints; no public stable schema or release yet.
+Initial research, SolidCraft 0.50.0 / runtime v0.3.8. PRs #2–#6 qualified saved checkpoint inspection, provisional reports and diffs, circular cut pattern hints, automatic details and shared nested assembly placement. Main plus short-lived issue branches; no separate numbered change process. No stable public release yet.
 
-## Lane rule
+## Phase 1 — Saved-design project workflow (priority)
 
-Use main as stable and short-lived issue branches with PRs. Add a permanent dev lane only when parallel release/implementation work warrants it. Issues and PRs track ordinary development; separate numbered change records are not required during initial research.
+#7: generic project CLI, smoke consumer, native previews and Hugo/Hextra presentation. Verify the same CLI against twelve native saved states and publish only successful main output. Enable Pages in repository settings if necessary. Then qualify the first independent consumer project and design incremental build/cache ownership without duplicating CAD-CI.
 
-## Active workstreams
+#1: continue targeted inspection coverage as needed for real inputs (dependencies, export limitations, configurations, joints). Do not promise complete operation support.
 
-### WS1 — Native inspection qualification
+## Phase 2 — Live monitoring (deferred)
 
-#1: capture real native responses for explicit checkpoints, compare identity across changes, establish coverage and cost. Initial capture CLI and probe are the first step; CI must qualify them. Test patterns, assemblies, reopen, undo/redo and live observation before claiming support.
+Investigate revision/identity semantics in persistent sessions and undo/redo; reuse the offline analyzer. Do not implement live monitoring before the repository-based workflow is established.
 
-### WS2 — Analyzer implementation
+## Open issues
 
-After WS1 evidence, define a normalized snapshot model, deterministic JSON/Markdown report and revision diff. Add independent evidence-based hints, followed by external Forge/MCP integration and Pages examples.
-
-## Open issue assignment
-
-| Issue | Lane/owner | Status | Next action |
-| --- | --- | --- | --- |
-| #1 | analyzer | now | Qualify shared nested assembly placement and incremental parameter edits, then live revision semantics; auto inventory qualified by #5 |
+| Issue | Status | Next action |
+| --- | --- | --- |
+| #7 | now | Qualify project CLI and smoke site; verify publication |
+| #1 | ongoing | Continue saved-design coverage as required; defer live session work |
 
 ## Next checkpoint
 
-A reproducible, version-pinned native inspection capability matrix. No release or claim of live support before evidence is available.
+A browsable smoke-test Pages site and copy-ready consumer input convention. No external consumer repository created by the analyzer.
