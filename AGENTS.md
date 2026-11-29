@@ -9,3 +9,5 @@ Write maintained engineering text in English; interact with the user in their la
 Use issues, focused pull requests and the canonical plan. During initial research no separate numbered change documents or approval gates are required for ordinary iterations. Record significant architecture decisions and discuss breaking public contracts before implementation. Keep raw engine evidence separate from derived facts and hypotheses. Never silently alter the inspected design. Do not claim engine behavior from command documentation alone.
 
 Prefer focused modules and offline unit tests with separate fixtures and expected results. Use native engine tests for engine-specific behavior; batch compatible queries and avoid repeated runtime startup.
+
+Develop the analyzer as an independently installable, versioned Python package in cadlib/, separate from internal modules/. Keep the smoke consumer dependency-only. External analysis projects use template.cad.analysis-project with a simple manual enabled flag, not SCons or a cache engine. Prioritize analysis correctness and useful evidence-backed modeling hints over infrastructure. Do not duplicate shared CI in this repository.

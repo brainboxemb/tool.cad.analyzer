@@ -33,3 +33,11 @@ Start small; introduce modules as needed rather than empty layers. No dedicated 
 ## Saved-design projects (phase 1)
 
 The project layer discovers owners under analysis/, captures .sc inputs, compares only explicitly numbered revision folders and renders native previews. It generates Markdown content and downloadable evidence for a shipped Hugo/Hextra shell. It is not a second CAD engine or a generic CAD CI scheduler. The smoke consumer stages independent native fixture outputs and invokes the same project CLI. The CI artifact and separate Pages deployment keep CAD execution independent of publication. Full rebuilds are intentional for initial qualification; incremental caching and external consumer integration follow. Live session observation is phase 2.
+
+## Public package and simple consumer boundary
+
+The exported cad-analyzer distribution (import cad_analyzer) belongs under cadlib/ with its own packaging and tests, mirroring Forge's public/internal split. Internal qualification and release tools belong under modules/. Do not include internal tools in the public wheel. Qualify the wheel from an isolated consumer, not a source-tree import.
+
+The copy-ready external project is owned by template.cad.analysis-project. It uses saved model.sc or numbered revisions/*.sc, optional analysis.yml enabled flags, the pinned analyzer dependency and offline Hugo/Hextra presentation. The user explicitly chose no SCons and no elaborate incremental build/cache infrastructure. The analyzer provides reusable domain stages but does not schedule generic builds. Do not require per-checkpoint CI configuration.
+
+Prioritize real-design interpretation, reliable feature/dependency relationships, parameter and sketch analysis, assembly semantics, evidence-backed modeling recommendations and Forge translation guidance. Keep live monitoring deferred. No unsupported inference should be represented as fact.
