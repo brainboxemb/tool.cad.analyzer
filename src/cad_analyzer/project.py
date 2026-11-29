@@ -10,6 +10,7 @@ from .adapters.solidcraft import capture, run_cli, sha256, write_json
 from .analysis import compare
 from .model import read_json
 from .reporting import report
+from .step_previews import preview_steps, markdown as step_markdown
 
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 REVISION = re.compile(r"([0-9]{3})-[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -90,9 +91,12 @@ def _delta_text(delta):
     return "\n".join(lines)
 
 
-def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD Analysis", source_ref=None):
+def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD Analysis", source_ref=None, step_previews=()):
     project, out = project.resolve(strict=True), out.resolve()
     cases = discover(project)
+    selected = set(step_previews)
+    if not selected <= {owner for owner, _ in cases}:
+        raise ValueError("Unknown step-preview owner")
     if out == project or out.is_relative_to(project / "analysis"):
         raise ValueError("Output must be outside the analysis input tree")
     if out.exists():
@@ -123,6 +127,7 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
             if manifest["source_sha256"] != digest:
                 raise RuntimeError("Capture source hash mismatch")
             preview(native, folder / "preview.png", cli)
+            steps = preview_steps(native, snap, folder / "steps", cli=cli) if owner in selected else None
             if sha256(native) != digest or sha256(source) != digest:
                 raise RuntimeError("Source changed during project build")
             delta = compare(previous, snap) if previous is not None else None
@@ -146,6 +151,8 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
                               f"[download the standalone Markdown context]({prefix}report/design-context.md).", "",
                               (folder / "report/report.md").read_text(encoding="utf-8").removeprefix("# CAD design analysis\n").replace("](sketches/", f"]({prefix}report/sketches/"), "",
                               "## Technical evidence and downloads", "", " · ".join(links)])
+            if steps is not None:
+                text += "\n" + step_markdown(steps, prefix + "steps/")
             if delta is not None:
                 text += "\n" + _delta_text(delta)
             page(content / "analysis" / owner / revision / "index.md", label(revision), text)
@@ -155,6 +162,8 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
             row = {"analysis": owner, "revision": revision, "input": source.relative_to(project).as_posix(),
                    "sha256": digest, "features": len(snap["features"]), "sketches": len(snap["sketches"]),
                    "hints": len(hints), "inspection_batches": manifest["inspection_runtime_starts"]}
+            if steps is not None:
+                row["step_previews"] = {"count": len(steps["steps"]), "images": sum(bool(s["image"]) for s in steps["steps"])}
             rows.append(row)
             summary.append(f"| [{label(revision)}]({revision}/) | {row['features']} | {row['sketches']} | {row['hints']} |")
             previous = snap

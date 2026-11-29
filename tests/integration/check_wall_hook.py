@@ -50,3 +50,18 @@ for sketch_id in (3,6):
     assert f"sketches/sketch-{sketch_id}.svg" in outline
 assert "32 × 15 × 57" in outline
 print("WALL_HOOK_OUTLINE explicit sketch references, selector counts and local geometry verified")
+
+steps = json.loads((root / "steps/manifest.json").read_text())
+assert steps["source_unchanged"] is True and steps["source_sha256"] == snapshot["source"]["sha256"]
+assert len(steps["steps"]) == len(snapshot["features"])
+assert [s["feature_id"] for s in steps["steps"]] == [x["summary"]["id"] for x in snapshot["features"]]
+assert steps["steps"][0]["bodies"] == 0
+assert all(s["marker"] == s["step"] for s in steps["steps"])
+assert all(s["image"] for s in steps["steps"] if s["bodies"])
+assert len({s["image_sha256"] for s in steps["steps"] if s["bodies"]}) >= 5
+assert abs(steps["steps"][-1]["body_volumes_mm3"][0] - snapshot["bodies"][0]["volume_mm3"]) < 1e-6
+for s in steps["steps"]:
+    if s["image"]:
+        assert (root / "steps" / s["image"]).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+assert not list((root / "steps").rglob("*.sc"))
+print("WALL_HOOK_STEP_PREVIEWS", len(steps["steps"]), "steps", sum(bool(s["image"]) for s in steps["steps"]), "native images")

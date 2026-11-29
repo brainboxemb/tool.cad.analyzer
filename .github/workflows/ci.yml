@@ -46,7 +46,7 @@ jobs:
           python3 modules/smoke/fetch_catalog.py wall-hook build/wall-hook/model.sc
           python3 modules/smoke/fetch_catalog.py hub75-frame-coupler-middle build/middle-coupler/model.sc
           python3 examples/smoke-project/stage.py build build/smoke-project
-          docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python -m cad_analyzer.cli build build/smoke-project --out build/site-source --title "CAD Analyzer smoke project" --source-ref "$GITHUB_SHA"
+          docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python -m cad_analyzer.cli build build/smoke-project --out build/site-source --title "CAD Analyzer smoke project" --source-ref "$GITHUB_SHA" --step-previews wall-hook
       - name: Build and verify public presentation
         run: |
           sudo chown -R "$(id -u):$(id -g)" build/site-source
