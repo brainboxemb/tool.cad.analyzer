@@ -5,6 +5,7 @@ from .adapters.solidcraft import write_json
 from .adapters.solidcraft_snapshot import load_snapshot
 from .analysis import compare, hints
 from .model import read_json
+from .patterns import observations
 
 
 def cell(value):
@@ -33,6 +34,12 @@ def render(snapshot, recommendations):
     lines += ["", "## Components", ""]
     for c in snapshot["components"]:
         lines.append(f"- {cell(c['name'])} (ID {cell(c['id'])})")
+    lines += ["", "## Native pattern evidence", ""]
+    found = observations(snapshot)
+    for row in found:
+        lines.append(f"- {cell(row['kind'])}: {cell(row['name'])} (response indexes {row['evidence']})")
+    if not found:
+        lines.append("No recognized native pattern evidence in the captured scope.")
     lines += ["", "## Modeling hints", ""]
     for hint in recommendations:
         lines.append(f"- **{cell(hint['entity']['name'])}:** {cell(hint['message'])} (response indexes {hint['evidence']})")
@@ -48,6 +55,7 @@ def report(capture_dir: Path, out: Path):
     out.mkdir(parents=True, exist_ok=False)
     write_json(out / "snapshot.json", snapshot)
     write_json(out / "hints.json", recommendations)
+    write_json(out / "patterns.json", observations(snapshot))
     (out / "report.md").write_text(render(snapshot, recommendations), encoding="utf-8")
     return snapshot
 

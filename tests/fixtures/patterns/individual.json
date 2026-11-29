@@ -1,0 +1,155 @@
+[
+  {
+    "revision": "001-design",
+    "commands": [
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "name": "Base"
+        }
+      },
+      {
+        "command": "sketch.rectangle.two_point",
+        "params": {
+          "p0": [
+            -30,
+            -10
+          ],
+          "p1": [
+            30,
+            10
+          ]
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Base",
+          "distance": 4,
+          "operation": "new",
+          "name": "Plate extrusion",
+          "body_name": "Plate"
+        }
+      },
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "name": "Hole 1"
+        }
+      },
+      {
+        "command": "sketch.circle.center",
+        "params": {
+          "center": [
+            -16,
+            0
+          ],
+          "diameter": 8
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Hole 1",
+          "through_all": true,
+          "direction": "positive",
+          "operation": "cut",
+          "targets": [
+            "Plate"
+          ],
+          "name": "Cut 1"
+        }
+      },
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "name": "Hole 2"
+        }
+      },
+      {
+        "command": "sketch.circle.center",
+        "params": {
+          "center": [
+            0,
+            0
+          ],
+          "diameter": 8
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Hole 2",
+          "through_all": true,
+          "direction": "positive",
+          "operation": "cut",
+          "targets": [
+            "Plate"
+          ],
+          "name": "Cut 2"
+        }
+      },
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "name": "Hole 3"
+        }
+      },
+      {
+        "command": "sketch.circle.center",
+        "params": {
+          "center": [
+            16,
+            0
+          ],
+          "diameter": 8
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Hole 3",
+          "through_all": true,
+          "direction": "positive",
+          "operation": "cut",
+          "targets": [
+            "Plate"
+          ],
+          "name": "Cut 3"
+        }
+      }
+    ],
+    "features": [
+      "Plate extrusion",
+      "Cut 1",
+      "Cut 2",
+      "Cut 3"
+    ],
+    "sketches": [
+      "Base",
+      "Hole 1",
+      "Hole 2",
+      "Hole 3"
+    ]
+  }
+]

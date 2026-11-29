@@ -1,0 +1,43 @@
+{
+  "volume_mm3": 4196.814210510759,
+  "diameter_mm": 8,
+  "spacing_mm": 16,
+  "holes": 3,
+  "strategies": {
+    "individual": {
+      "cut_features": 3,
+      "total_features": 8,
+      "hint": true,
+      "native_patterns": []
+    },
+    "feature-pattern": {
+      "cut_features": 1,
+      "total_features": 5,
+      "hint": false,
+      "native_patterns": [
+        "native_rectangular_feature_pattern"
+      ]
+    },
+    "sketch-pattern": {
+      "cut_features": 1,
+      "total_features": 4,
+      "hint": false,
+      "native_patterns": [
+        "native_sketch_pattern_constraints"
+      ]
+    }
+  },
+  "bbox": {
+    "min": [
+      -30,
+      -10,
+      0
+    ],
+    "max": [
+      30,
+      10,
+      4
+    ]
+  },
+  "faces": 9
+}
