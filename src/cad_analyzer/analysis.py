@@ -5,6 +5,7 @@ import math
 
 from .model import indexed
 from .rules import repeated_cut_hints
+from .assembly import inventory
 
 
 def changes(before, after, key):
@@ -73,8 +74,14 @@ def compare(before, after):
                 fields[field] = {"before": x[field], "after": y[field]}
         if fields:
             measurements.append({"name": name, "fields": fields})
+    old_assembly, new_assembly = inventory(before), inventory(after)
+    old_paths = [dict(p, path_key="/".join(map(str, p["path"]))) for p in old_assembly["world_paths"]]
+    new_paths = [dict(p, path_key="/".join(map(str, p["path"]))) for p in new_assembly["world_paths"]]
     return {
         "schema": "diff/0.1",
+        "assembly": {"definitions": changes(old_assembly["definitions"], new_assembly["definitions"], "id"),
+                     "placements": changes(old_assembly["placements"], new_assembly["placements"], "id"),
+                     "world_paths": changes(old_paths, new_paths, "path_key")},
         "from_sha256": before["source"]["sha256"], "to_sha256": after["source"]["sha256"],
         "matching": {"features": "native id within caller-declared lineage",
                      "parameters": "name, not stable identity", "bodies": "name, not stable identity"},

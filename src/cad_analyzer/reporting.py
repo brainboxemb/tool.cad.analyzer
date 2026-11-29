@@ -6,6 +6,7 @@ from .adapters.solidcraft_snapshot import load_snapshot
 from .analysis import compare, hints
 from .model import read_json
 from .patterns import observations
+from .assembly import inventory
 
 
 def cell(value):
@@ -31,9 +32,15 @@ def render(snapshot, recommendations):
     for s in snapshot["sketches"]:
         row = s["summary"]
         lines.append("| " + " | ".join(map(cell, [row["id"], row["name"], row.get("dof", "unknown"), row.get("status", "unknown")])) + " |")
-    lines += ["", "## Components", ""]
-    for c in snapshot["components"]:
-        lines.append(f"- {cell(c['name'])} (ID {cell(c['id'])})")
+    assembly = inventory(snapshot)
+    lines += ["", "## Component definitions", "", "| ID | Name | Owned bodies |", "| --- | --- | --- |"]
+    for c in assembly["definitions"]:
+        lines.append("| " + " | ".join(map(cell, [c["id"], c["name"], ", ".join(c["bodies"])])) + " |")
+    lines += ["", "## Occurrence paths", "", "| Path (IDs) | Component ID | Name | World origin (mm) |", "| --- | --- | --- | --- |"]
+    for p in assembly["world_paths"]:
+        origin = [round(row[3], 8) for row in p["world_matrix"][:3]]
+        lines.append("| " + " | ".join(map(cell, ["/".join(map(str, p["path"])), p["component"], p["name"], origin])) + " |")
+    lines += ["", "World transforms are derived by composing the native local placement matrices; see assembly.json."]
     lines += ["", "## Native pattern evidence", ""]
     found = observations(snapshot)
     for row in found:
@@ -56,6 +63,7 @@ def report(capture_dir: Path, out: Path):
     write_json(out / "snapshot.json", snapshot)
     write_json(out / "hints.json", recommendations)
     write_json(out / "patterns.json", observations(snapshot))
+    write_json(out / "assembly.json", inventory(snapshot))
     (out / "report.md").write_text(render(snapshot, recommendations), encoding="utf-8")
     return snapshot
 
@@ -99,5 +107,9 @@ def trajectory(root: Path, out: Path):
             v = item["fields"].get("volume_mm3")
             if v:
                 lines.append(f"- Body {cell(item['name'])} volume: {v['before']:.6g} → {v['after']:.6g} mm³")
+        for section in ("definitions", "placements", "world_paths"):
+            group = delta["assembly"][section]
+            if group["added"] or group["removed"] or group["modified"]:
+                lines.append(f"- Assembly {section}: {len(group['added'])} added, {len(group['removed'])} removed, {len(group['modified'])} modified.")
         lines.append("")
     (out / "report.md").write_text("\n".join(lines), encoding="utf-8")

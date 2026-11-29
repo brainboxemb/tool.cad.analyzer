@@ -37,3 +37,7 @@ Native run 46251659839 produced the same volume (4196.814210510758 mm³), boundi
 ## Automatic saved-design inventory
 
 The default capture discovers all timeline and sketch IDs using one inventory batch, then requests their details in one further batch. The two native sessions are intentionally separate; identity is only matched within the same saved source bytes, checked by SHA-256 before, between and after batches. Each raw array is retained as emitted. `capture/2` lists batches and snapshot coverage maps global evidence indexes to file/local indexes. Older capture/1 remains readable. Targeted and summary-only capture remain available. No live session or multi-document matching is implied.
+
+## Assembly qualification
+
+Full component.list provides definitions plus their occurrence placements and child edges. The analyzer retains native evidence and derives world transforms by composing local transforms along complete occurrence-ID paths. Native matrices are interpreted as four columns (normalized output uses rows with column vectors); noncommuting rotation/translation is included in the qualification fixture. A repeated parent creates multiple world paths for the same nested occurrence ID, not cloned definitions. The fixture checks parametric changes to local placement and propagated world origins. No claims yet about joints, pending moves or configuration semantics.
