@@ -5,6 +5,7 @@ import json
 
 from .assembly import inventory
 from .patterns import observations
+from .design_recognition import summary_lines
 from .construction import construction_outline
 
 
@@ -22,7 +23,7 @@ def _json(lines, label, value):
     lines.extend(["~~~", ""])
 
 
-def render_context(snapshot, recommendations):
+def render_context(snapshot, recommendations, recognition=None):
     """A portable Markdown dossier requiring no other files to read the facts."""
     lines = [
         "# Design reconstruction context", "",
@@ -32,6 +33,8 @@ def render_context(snapshot, recommendations):
         "Do not invent missing dimensions, constraints, body identities or design intent.", "",
     ]
     lines.extend(construction_outline(snapshot))
+    if recognition is not None:
+        lines.extend(summary_lines(recognition))
     lines.extend(["## Technical appendix", "", "The following records preserve exact captured definitions and selectors. Read the guide above first.", "", "### Source and coverage"])
     coverage = snapshot["coverage"]
     _json(lines, "Source identity and document units:", {
@@ -91,6 +94,8 @@ def render_context(snapshot, recommendations):
                   "Preserve the captured design unless a redesign is explicitly requested."])
     _json(lines, "Recognized native patterns:", observations(snapshot))
     _json(lines, "Modeling hints:", recommendations)
+    if recognition is not None:
+        _json(lines, "Derived repeated design structure evidence (review only):", recognition)
     lines.extend(["## Reconstruction limits", "",
                   "Only the captured fields are described. Feature-specific omissions, uncaptured operations, "
                   "appearances, drawings, configurations and unsupported relations may require additional inspection.",
