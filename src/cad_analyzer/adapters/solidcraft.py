@@ -43,7 +43,13 @@ def _stream_hash(stream) -> str:
 
 
 def run_cli(cli: str, args: list[str], *, timeout: int = 120) -> subprocess.CompletedProcess:
-    return subprocess.run([cli, *args], capture_output=True, text=True, timeout=timeout, check=True)
+    try:
+        return subprocess.run([cli, *args], capture_output=True, text=True, timeout=timeout, check=True)
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(
+            f"Native command failed ({exc.returncode}): {exc.cmd}\n"
+            f"stdout: {exc.stdout}\nstderr: {exc.stderr}"
+        ) from exc
 
 
 def check_version(cli: str) -> str:
