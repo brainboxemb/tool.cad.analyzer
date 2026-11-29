@@ -4,7 +4,7 @@ import json
 from math import isfinite
 import re
 
-from .placement_expressions import evaluate, ExpressionError
+from .placement_expressions import evaluate
 
 
 def analyze(snapshot):
@@ -32,8 +32,8 @@ def analyze(snapshot):
             continue
         try:
             key, row = _describe(d, sketches, params, positions)
-        except (ValueError, KeyError, TypeError, ExpressionError) as exc:
-            skipped.append({"feature_id": d["id"], "reason": str(exc)})
+        except (ValueError, KeyError, TypeError, IndexError, OverflowError) as exc:
+            skipped.append({"feature_id": d["id"], "reason": str(exc), "evidence": evidence[d["id"]]})
             continue
         row["warning"] = row["warning"] or summary.get("warning")
         row["evidence"] = sorted(set(evidence[d["id"]] + sketch_evidence.get(row["sketch_id"], []) +
@@ -94,11 +94,13 @@ def _profile(sketch):
     if any(c.get("construction") or c["type"] not in ("line", "arc")
            for c in curves.values()):
         raise ValueError("Unsupported profile curve")
-    endpoints = [_vector(p, 2) for c in curves.values()
-                 for p in (c["start_at"], c["end_at"])]
+    endpoints = [p for c in curves.values() for p in (c["start_at"], c["end_at"])]
+    for p in endpoints:
+        _vector(p, 2)  # Validate without rounding before translation normalization.
     origin = tuple(min(p[i] for p in endpoints) for i in range(2))
 
     def local(p):
+        _vector(p, 2)
         return tuple(_numeric(p[i] - origin[i]) for i in range(2))
 
     def segment(c):
@@ -114,6 +116,7 @@ def _profile(sketch):
     ))
     frame = sketch["world_plane"]
     x, y = _vector(frame["x_dir"], 3), _vector(frame["y_dir"], 3)
+    _vector(frame["origin"], 3)
     world = tuple(_numeric(frame["origin"][i] + origin[0]*x[i] + origin[1]*y[i])
                   for i in range(3))
     return (x, y, signature), world
@@ -135,8 +138,9 @@ def _describe(detail, sketches, params, positions):
             raise ValueError("Unresolved feature parameter")
         expression = p.get("expression")
         refs = sorted(set(re.findall(r"\b[A-Za-z_][A-Za-z_0-9]*\b", str(expression))) & params.keys())
+        _numeric(p["value"])  # Validate; retain exact native value as evidence.
         inputs.append({"id": p["name"], "label": item["label"], "unit": p["unit"],
-                       "value": _numeric(p["value"]), "expression": expression,
+                       "value": p["value"], "expression": expression,
                        "referenced_parameter_names": refs})
     # Placement inputs must not split otherwise identical cutter shapes.
     shape_labels = {
@@ -144,7 +148,7 @@ def _describe(detail, sketches, params, positions):
         "CylinderFeature": {"Radius", "Height"},
         "ConeFeature": {"Radius", "Top radius", "Height"},
     }[kind]
-    dimensions = tuple(sorted((p["label"], p["unit"], p["value"]) for p in inputs
+    dimensions = tuple(sorted((p["label"], p["unit"], _numeric(p["value"])) for p in inputs
                               if p["label"] in shape_labels))
     if {d[0] for d in dimensions} != shape_labels or len(dimensions) != len(shape_labels):
         raise ValueError("Missing or duplicate required shape dimensions")
@@ -157,6 +161,8 @@ def _describe(detail, sketches, params, positions):
         sketch_id = definition["sketch"]
         shape, location = _profile(sketches[sketch_id])
         extent = definition["extent"]
+        if extent.get("through_all") or extent.get("direction") not in ("positive", "negative", "symmetric"):
+            raise ValueError("Unsupported extrusion extent")
         shape = (shape, extent["direction"], extent.get("convention"), extent.get("through_all"))
     else:
         shape = _vector(definition["axis"], 3)
@@ -166,6 +172,7 @@ def _describe(detail, sketches, params, positions):
     key = json.dumps((kind, definition["component"], targets, operation, dimensions, shape),
                      sort_keys=True)
     row = {"feature_id": detail["id"], "name": detail["name"], "kind": kind,
+           "component": definition["component"],
            "history_index": positions[detail["id"]], "sketch_id": sketch_id,
            "position": location, "operation": operation, "target": targets[0],
            "warning": detail.get("warning"), "inputs": inputs,
@@ -197,7 +204,7 @@ def _runs(rows):
                     primitive = members[0]["kind"] != "ExtrudeFeature"
                     clean = not any(r["warning"] for r in members)
                     seed_first = members[0]["history_index"] == indexes[0]
-                    proposed = primitive and contiguous and clean and seed_first
+                    proposed = primitive and contiguous and clean and seed_first and members[0]["operation"] == "cut"
                     runs.append({
                         "feature_ids": [r["feature_id"] for r in members],
                         "axis": "XYZ"[axis], "pitch_mm": pitch, "count": len(members),
