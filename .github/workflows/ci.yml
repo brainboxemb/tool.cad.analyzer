@@ -23,6 +23,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache: false
+      - uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: '0.169.0'
+          extended: true
       - name: Run pinned native probe
         run: |
           image=ghcr.io/brainboxemb/cad-solidcraft:v0.3.8
@@ -35,8 +43,25 @@ jobs:
           docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python tests/integration/check_patterns.py build/patterns
           docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python tests/integration/check_assembly.py build/assembly
           PYTHONPATH=src python3 tests/integration/check_auto.py build
+          python3 examples/smoke-project/stage.py build build/smoke-project
+          docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python -m cad_analyzer.cli build build/smoke-project --out build/site-source --title "CAD Analyzer smoke project" --source-ref "$GITHUB_SHA"
+      - name: Build and verify public presentation
+        run: |
+          hugo --source build/site-source --destination "$PWD/build/site" --baseURL "https://brainboxemb.github.io/tool.cad.analyzer/"
+          python3 tests/integration/check_site.py build/site
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pages-site
+          path: build/site/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: native-inspection-evidence
-          path: build/
+          path: |
+            build/probe/
+            build/report/
+            build/patterns/
+            build/assembly/
+            build/smoke-project/
+            build/runtime-image.json
