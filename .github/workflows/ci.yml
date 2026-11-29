@@ -31,6 +31,7 @@ jobs:
           chmod 777 build
           docker image inspect "$image" > build/runtime-image.json
           docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python -m cad_analyzer.probe --out build/probe
+          docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python tests/integration/check_plate.py build/probe build/report
       - uses: actions/upload-artifact@v7
         if: always()
         with:

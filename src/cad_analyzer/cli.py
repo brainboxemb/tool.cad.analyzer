@@ -3,6 +3,7 @@ import argparse
 from pathlib import Path
 
 from .adapters.solidcraft import capture
+from .reporting import report, trajectory
 
 
 def main():
@@ -14,8 +15,17 @@ def main():
     cmd.add_argument("--cli", default="solidcraft-cli")
     cmd.add_argument("--feature", action="append", default=[])
     cmd.add_argument("--sketch", action="append", default=[])
+    for action, help_text in (("report", "Analyze one capture offline"), ("trajectory", "Compare ordered checkpoints offline")):
+        p = sub.add_parser(action, help=help_text)
+        p.add_argument("input", type=Path)
+        p.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    capture(args.model, args.out, cli=args.cli, features=args.feature, sketches=args.sketch)
+    if args.action == "capture":
+        capture(args.model, args.out, cli=args.cli, features=args.feature, sketches=args.sketch)
+    elif args.action == "report":
+        report(args.input, args.out)
+    else:
+        trajectory(args.input, args.out)
 
 
 if __name__ == "__main__":
