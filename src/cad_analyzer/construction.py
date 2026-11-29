@@ -42,31 +42,41 @@ def state(item):
     return "suppressed" if row.get("suppressed") or d.get("suppressed") else "rolled back" if row.get("rolled_back") or d.get("rolled_back") else "active"
 
 
-def describe(d, sketch=None):
+def describe(d, sketch=None, params=None):
     if not d or not isinstance(d.get("definition"), dict):
         return "Definition not captured"
     v = d["definition"]
     t = d.get("type")
     get = lambda key: val(v.get(key))
+    params = params or {}
+
+    def dimension(label, expression):
+        matches = [p for p in d.get("inputs", []) if p.get("label") == label]
+        if len(matches) == 1:
+            p = params.get(matches[0].get("param"), {})
+            value = p.get("display_value", p.get("value"))
+            if value is not None and p.get("unit") == matches[0].get("unit"):
+                return f"{value:g} {p['unit']}" if isinstance(value, (int,float)) else f"{value} {p['unit']}"
+        return val(expression) + " (native expression)"
     if t == "sketch":
         plane = v.get("plane", {})
         name = plane.get("name", plane.get("type", "unknown")) if isinstance(plane, dict) else val(plane)
         return f"Draw sketch on {name}; {len(sketch['curves'])} captured curves." if sketch and "curves" in sketch else f"Draw sketch on {name}."
     if t == "extrude":
         e = v.get("extent", {})
-        extent = "through all" if e.get("through_all") else val(e.get("distance")) + " mm (expression)"
+        extent = "through all" if e.get("through_all") else dimension("Distance", e.get("distance"))
         return f"Extrude sketch {get('sketch')} — {get('operation').replace('_',' ')}, {extent}, {val(e.get('direction'))}."
     if t == "fillet":
-        return f"Round selected edges: radius {get('radius')} mm."
+        return f"Round selected edges: radius {dimension('Radius', v.get('radius'))}."
     if t == "chamfer":
-        return f"Bevel selected edges: distance {get('distance')} mm."
+        return f"Bevel selected edges: distance {dimension('Distance', v.get('distance'))}."
     if t == "cylinder":
-        return f"Cylinder {get('operation').replace('_',' ')} — radius {get('radius')}, height {get('height')}, axis {get('axis')}."
+        return f"Cylinder {get('operation').replace('_',' ')} — radius {dimension('Radius', v.get('radius'))}, height {dimension('Height', v.get('height'))}, axis {get('axis')}."
     if t == "hole":
         h = v.get("hole", {})
-        return f"Create {val(h.get('type'))} hole, diameter {get('diameter')} mm, depth {get('depth')} mm, at {get('position')}."
+        return f"Create {val(h.get('type'))} hole, diameter {dimension('Diameter', v.get('diameter'))}, depth {dimension('Depth', v.get('depth'))}, at {get('position')}."
     if t == "box":
-        return f"Box {get('operation').replace('_',' ')} — {get('length')} × {get('width')} × {get('height')} mm."
+        return f"Box {get('operation').replace('_',' ')} — length {dimension('Length', v.get('length'))}, width {dimension('Width', v.get('width'))}, height {dimension('Height', v.get('height'))}."
     if t == "pattern":
         return f"Pattern features {get('features')} ({val(v.get('pattern', {}).get('type'))})."
     return definition_summary(v)
@@ -76,7 +86,7 @@ def properties(definition):
     labels = {"component":"Component ID","sketch":"Source sketch ID","body_names":"Result body names",
               "body":"Target body","participants":"Participating bodies","targets":"Target bodies",
               "position":"Position (native XYZ)","base":"Base (native XYZ)","axis":"Axis vector",
-              "direction":"Direction vector","radius":"Radius expression","diameter":"Diameter expression",
+              "direction":"Direction","radius":"Radius expression","diameter":"Diameter expression",
               "depth":"Depth expression","height":"Height expression","distance":"Distance expression",
               "cs_diameter":"Countersink diameter","cs_angle":"Countersink angle"}
     rows = []
@@ -150,25 +160,37 @@ def overview(snapshot):
 def construction_outline(snapshot, diagrams=None):
     diagrams = diagrams or {}
     sketches = {s["summary"]["id"]:s for s in snapshot["sketches"]}
+    params = {p["name"]:p for p in snapshot.get("parameters", [])}
     lines = overview(snapshot)
-    lines += ["## Construction outline","",
+    lines += ["## Feature history — construction outline","",
               "Native timeline order. Step numbers are reading order; feature IDs are native references.",""]
     rows = []
     for i,item in enumerate(snapshot["features"],1):
         row,d = item["summary"],item["detail"]
         sketch = sketches.get(row["id"],{}).get("detail")
-        rows.append((i,f"{row['id']} — {row.get('name','')}",state(item),describe(d,sketch)))
+        rows.append((i,f"{row['id']} — {row.get('name','')}",state(item),describe(d,sketch,params)))
     lines += table(["Step","Feature","State","What happens"],rows)
     lines += ["","## Step-by-step construction",""]
     for i,item in enumerate(snapshot["features"],1):
         row,d = item["summary"],item["detail"]
         sketch = sketches.get(row["id"])
         lines += [f"### Step {i} — feature {row['id']}: {cell(row.get('name',row.get('type','')))}","",
-                  describe(d,sketch["detail"] if sketch else None), "",f"State: **{state(item)}**.",""]
+                  describe(d,sketch["detail"] if sketch else None,params), "",f"State: **{state(item)}**.",""]
         if d and isinstance(d.get("definition"),dict):
             lines += table(["Property","Captured value"],properties(d["definition"]))
-            if d.get("error") or d.get("warning") or d.get("omitted"):
-                lines += ["","Native errors, warnings or omitted fields: "+cell(compact({k:d[k] for k in ("error","warning","omitted") if d.get(k)}))]
+            if d.get("inputs"):
+                lines += ["", "**Feature inputs — expressions and evaluated values**", ""] + table(
+                    ["Input", "Parameter", "Expression", "Evaluated value", "Unit"],
+                    [(p.get("label"),p.get("param"),p.get("expression"),
+                      params.get(p.get("param"), {}).get("display_value",params.get(p.get("param"),{}).get("value")),
+                      p.get("unit")) for p in d["inputs"]])
+            for key in ("error","warning"):
+                if d.get(key):
+                    lines += ["",f"Native {key}: "+cell(val(d[key]))]
+            if d.get("omitted"):
+                lines += ["","Detail fields reported as omitted by timeline inspection: "+cell(compact(d["omitted"]))]
+                if sketch and sketch["detail"] is not None:
+                    lines += ["Sketch geometry is captured separately below."]
         if sketch:
             lines += [""] + sketch_section(sketch,diagrams)
         lines.append("")

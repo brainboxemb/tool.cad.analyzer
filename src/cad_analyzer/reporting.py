@@ -19,7 +19,7 @@ def cell(value):
 def render(snapshot, recommendations, diagrams=None):
     lines = ["# CAD design analysis", "", f"Source: {cell(snapshot['source']['name'])}",
              f"SHA-256: {snapshot['source']['sha256']}", f"Engine: {cell(snapshot['source']['version'])}",
-             "", "## Feature history", "", "The construction guide below explains the saved model in timeline order.", ""]
+             ""]
     lines += construction_outline(snapshot, diagrams)
     lines += ["", "## Parameters", "", "| Name | Expression | Value | Unit | Uses |", "| --- | --- | --- | --- | --- |"]
     for p in snapshot["parameters"]:

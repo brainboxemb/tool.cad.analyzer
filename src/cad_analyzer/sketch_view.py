@@ -87,7 +87,7 @@ def sketch_svg(detail):
         x,y = xy(at)
         parts.append(f'<circle cx="{fmt(x)}" cy="{fmt(y)}" r="3" fill="#007c83"/>')
         # Put the label next to the exact captured point; native names remain in the table.
-        parts.append(f'<text x="{fmt(x+7)}" y="{fmt(y-7)}" font-size="13" paint-order="stroke" stroke="white" stroke-width="3">{escape(labels[p["id"]])}</text>')
+        parts.append(f'<text x="{fmt(x+7)}" y="{fmt(y-7)}" font-size="13" font-weight="bold" fill="#25364a">{escape(labels[p["id"]])}</text>')
     parts.extend(['<path d="M28 513 h35 M28 513 v-35" stroke="#25364a" fill="none" stroke-width="1.5"/>',
                   f'<text x="68" y="518">+{axes[0]}</text><text x="18" y="473">+{axes[1]}</text>',
                   f'<text x="150" y="522" font-size="13">Visible extent: {x1-x0:.6g} × {y1-y0:.6g} mm (captured geometry)</text>',
