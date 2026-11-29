@@ -1,0 +1,23 @@
+{
+  "volume_mm3": 4196.814210510759,
+  "diameter_mm": 8,
+  "spacing_mm": 16,
+  "holes": 3,
+  "strategies": {
+    "individual": {
+      "cut_features": 3,
+      "total_features": 8,
+      "hint": true
+    },
+    "feature-pattern": {
+      "cut_features": 1,
+      "total_features": 5,
+      "hint": false
+    },
+    "sketch-pattern": {
+      "cut_features": 1,
+      "total_features": 4,
+      "hint": false
+    }
+  }
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 
 from .model import indexed
+from .rules import repeated_cut_hints
 
 
 def changes(before, after, key):
@@ -105,4 +106,4 @@ def hints(snapshot):
                 result.append({"rule": "feature." + key, "severity": key,
                                "entity": {"kind": "feature", "id": row["id"], "name": row["name"]},
                                "message": str(row[key]), "evidence": item["evidence"], "confidence": "observed"})
-    return result
+    return result + repeated_cut_hints(snapshot)

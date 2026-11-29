@@ -1,0 +1,98 @@
+[
+  {
+    "revision": "001-design",
+    "commands": [
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "name": "Base"
+        }
+      },
+      {
+        "command": "sketch.rectangle.two_point",
+        "params": {
+          "p0": [
+            -30,
+            -10
+          ],
+          "p1": [
+            30,
+            10
+          ]
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Base",
+          "distance": 4,
+          "operation": "new",
+          "name": "Plate extrusion",
+          "body_name": "Plate"
+        }
+      },
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "name": "Hole"
+        }
+      },
+      {
+        "command": "sketch.circle.center",
+        "params": {
+          "center": [
+            -16,
+            0
+          ],
+          "diameter": 8
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Hole",
+          "through_all": true,
+          "direction": "positive",
+          "operation": "cut",
+          "targets": [
+            "Plate"
+          ],
+          "name": "Seed cut"
+        }
+      },
+      {
+        "command": "solid.pattern.rectangular",
+        "params": {
+          "features": [
+            "Seed cut"
+          ],
+          "dir1": [
+            1,
+            0,
+            0
+          ],
+          "count1": 3,
+          "spacing1": 16
+        }
+      }
+    ],
+    "features": [
+      "Plate extrusion",
+      "Seed cut"
+    ],
+    "sketches": [
+      "Base",
+      "Hole"
+    ]
+  }
+]

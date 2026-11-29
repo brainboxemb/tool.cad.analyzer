@@ -4,7 +4,7 @@ Canonical unfinished-work plan on main. This repository owns reusable CAD design
 
 ## Current baseline
 
-Initial research phase; SolidCraft 0.50.0 / CAD runtime v0.3.8 is the first qualification target. The five plate checkpoints passed native capture in PR #2. The provisional offline snapshot/report and semantic checks are the next qualification increment; no public stable schema or release yet.
+Initial research phase; SolidCraft 0.50.0 / CAD runtime v0.3.8 is the first qualification target. The five plate checkpoints passed native capture in PR #2. PR #3 qualified the provisional offline snapshot/report and semantic checks for the five plate checkpoints; no public stable schema or release yet.
 
 ## Lane rule
 
@@ -24,7 +24,7 @@ After WS1 evidence, define a normalized snapshot model, deterministic JSON/Markd
 
 | Issue | Lane/owner | Status | Next action |
 | --- | --- | --- | --- |
-| #1 | analyzer | now | Qualify snapshot/report and identity comparison; then extend pattern and assembly coverage |
+| #1 | analyzer | now | Qualify repeated cuts versus native patterns, then extend automatic detail collection and assembly coverage |
 
 ## Next checkpoint
 
