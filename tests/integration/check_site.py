@@ -37,9 +37,9 @@ for row in rows:
     for filename in ("preview.png", "model.sc", "report/snapshot.json", "report/hints.json", "report/design-context.md", "capture/capture.json"):
         assert (data / filename).is_file()
         assert any(url.endswith(f"data/{owner}/{rev}/{filename}") for url in parser.urls), (path, filename)
-    context = (path.parent / "context/index.html").read_text()
+    context = (path.parent.parent / f"{rev}-context/index.html").read_text()
     assert "Ordered native feature history" in context and "Sketch reconstruction" in context
-    assert "context/" in html
+    assert f"{rev}-context/" in html
     if (data / "report/diff.json").exists():
         assert "Changes from previous checkpoint" in html
         assert any(url.endswith(f"data/{owner}/{rev}/report/diff.json") for url in parser.urls)

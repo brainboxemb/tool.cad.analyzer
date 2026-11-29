@@ -142,14 +142,14 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
             text = "\n".join(["[All checkpoints](../)", "",
                               f"![Native SolidCraft preview]({prefix}preview.png)", "",
                               f"Source file: {source.relative_to(project).as_posix()}", "",
-                              "**Rebuild this design:** [Read complete design context](context/) or "
+                              f"**Rebuild this design:** [Read complete design context](../{revision}-context/) or "
                               f"[download the standalone Markdown context]({prefix}report/design-context.md).", "",
                               " · ".join(links), "",
                               (folder / "report/report.md").read_text(encoding="utf-8").removeprefix("# CAD design analysis\n")])
             if delta is not None:
                 text += "\n" + _delta_text(delta)
             page(content / "analysis" / owner / revision / "index.md", label(revision), text)
-            page(content / "analysis" / owner / revision / "context" / "index.md",
+            page(content / "analysis" / owner / f"{revision}-context" / "index.md",
                  "Design reconstruction context",
                  (folder / "report/design-context.md").read_text(encoding="utf-8").removeprefix("# Design reconstruction context\n"))
             row = {"analysis": owner, "revision": revision, "input": source.relative_to(project).as_posix(),
