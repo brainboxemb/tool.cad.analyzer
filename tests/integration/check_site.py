@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+from zipfile import ZipFile
 
 site = Path(sys.argv[1])
 manifest = json.loads((site / "data/project.json").read_text())
@@ -32,6 +33,24 @@ for row in rows:
     parser = Links()
     parser.feed(html)
     assert "Feature history" in html and "Modeling hints" in html
+    assert "Download complete analysis (.zip)" in html and "Download analysis (.md)" in html
+    assert html.index("Download complete analysis (.zip)") < html.index("data-hextra-search-id=\"design-overview\"")
+    with ZipFile(data / "analysis.zip") as archive:
+        assert archive.testzip() is None
+        assert {"README.md", "report/report.md", "report/design-context.md", "preview.png"} <= set(archive.namelist())
+        assert not any(n.endswith(".sc") for n in archive.namelist())
+        assert archive.read("report/report.md") == (data / "report/report.md").read_bytes()
+        if "step_previews" in row:
+            steps = json.loads((data / "steps/manifest.json").read_text())
+            assert "steps/index.md" in archive.namelist()
+            assert f"{rev}-steps/" in html
+            gallery_html = (path.parent.parent / f"{rev}-steps/index.html").read_text()
+            assert "Back to full analysis" in gallery_html
+            assert html.index("data-hextra-search-id=\"native-timeline-step-views\"") < html.index("data-hextra-search-id=\"design-overview\"")
+            for step in steps["steps"]:
+                if step["image"]:
+                    assert step["image"] in html and step["image"] in gallery_html
+                    assert archive.read("steps/" + step["image"]) == (data / "steps" / step["image"]).read_bytes()
     assert hashlib.sha256((data / "model.sc").read_bytes()).hexdigest() == row["sha256"]
     assert (data / "preview.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
     for filename in ("preview.png", "model.sc", "report/snapshot.json", "report/hints.json", "report/design-context.md", "capture/capture.json"):

@@ -1,0 +1,14 @@
+/* Keep the section index close to the report; avoid a nested scrollbar at the far edge. */
+.hextra-toc {
+  width: 13rem;
+}
+.hextra-toc > .hextra-scrollbar {
+  margin-inline: 0;
+  padding-inline-end: 0.5rem;
+  scrollbar-gutter: stable;
+}
+@media (min-width: 1280px) {
+  article > main#content {
+    padding-inline: 1.5rem;
+  }
+}

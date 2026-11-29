@@ -89,3 +89,22 @@ def markdown(manifest, prefix="steps/"):
             lines += [row["reason"], ""]
     lines += [f"[Step preview manifest]({prefix}manifest.json)", ""]
     return "\n".join(lines)
+
+
+def gallery(manifest, prefix="steps/"):
+    """Compact three-column Markdown image table, with full-size PNG links."""
+    cells = []
+    for row in manifest["steps"]:
+        title = str(row["name"]).replace("&", "&amp;").replace("|", "&#124;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", " ").replace("[", "&#91;").replace("]", "&#93;")
+        caption = f"**{row['step']:02d}. {title}**"
+        if row.get("image"):
+            url = prefix + row["image"]
+            image = f"[![Step {row['step']}]({url})]({url})"
+            cells.append(image + " " + caption)
+        else:
+            cells.append(caption + " — " + row["state"])
+    lines = ["| | | |", "| --- | --- | --- |"]
+    for i in range(0, len(cells), 3):
+        batch = cells[i:i+3]
+        lines.append("| " + " | ".join(batch + [""] * (3-len(batch))) + " |")
+    return "\n".join(lines)

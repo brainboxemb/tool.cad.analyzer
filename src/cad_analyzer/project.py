@@ -10,7 +10,8 @@ from .adapters.solidcraft import capture, run_cli, sha256, write_json
 from .analysis import compare
 from .model import read_json
 from .reporting import report
-from .step_previews import preview_steps, markdown as step_markdown
+from .step_previews import preview_steps, markdown as step_markdown, gallery
+from .downloads import package_analysis
 
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 REVISION = re.compile(r"([0-9]{3})-[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -133,6 +134,9 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
             delta = compare(previous, snap) if previous is not None else None
             if delta is not None:
                 write_json(folder / "report/diff.json", delta)
+            if steps is not None:
+                (folder / "steps/index.md").write_text(step_markdown(steps, ""), encoding="utf-8")
+            package_analysis(folder)
             hints = read_json(folder / "report/hints.json")
             prefix = f"../../../data/{owner}/{revision}/"
             links = [f"[Native .sc]({prefix}model.sc)", f"[Capture manifest]({prefix}capture/capture.json)"]
@@ -144,18 +148,29 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
                     links.append(f"[{filename}]({prefix}capture/{filename})")
             if delta is not None:
                 links.append(f"[diff.json]({prefix}report/diff.json)")
-            text = "\n".join(["[All checkpoints](../)", "",
+            quick = [f"**[Download complete analysis (.zip)]({prefix}analysis.zip)**",
+                     f"[Download analysis (.md)]({prefix}report/report.md)",
+                     f"[Download AI reconstruction context (.md)]({prefix}report/design-context.md)",
+                     f"[Native model (.sc)]({prefix}model.sc)"]
+            if steps is not None:
+                quick.append(f"**[View all {len(steps['steps'])} construction steps](../{revision}-steps/)**")
+            gallery_text = ("## Native timeline step views\n\n" + gallery(steps, prefix + "steps/") +
+                            f"\n\n[Open full-size step gallery](../{revision}-steps/)\n") if steps is not None else ""
+            text = "\n".join(["[All checkpoints](../)", "", " · ".join(quick), "",
                               f"![Native SolidCraft preview]({prefix}preview.png)", "",
+                              gallery_text,
                               f"Source file: {source.relative_to(project).as_posix()}", "",
                               f"**Rebuild this design:** [Read complete design context](../{revision}-context/) or "
                               f"[download the standalone Markdown context]({prefix}report/design-context.md).", "",
                               (folder / "report/report.md").read_text(encoding="utf-8").removeprefix("# CAD design analysis\n").replace("](sketches/", f"]({prefix}report/sketches/"), "",
                               "## Technical evidence and downloads", "", " · ".join(links)])
             if steps is not None:
-                text += "\n" + step_markdown(steps, prefix + "steps/")
+                page(content / "analysis" / owner / f"{revision}-steps" / "index.md",
+                     f"{label(owner)} — construction steps",
+                     f"[Back to full analysis](../{revision}/)\n\n" + step_markdown(steps, prefix + "steps/"))
             if delta is not None:
                 text += "\n" + _delta_text(delta)
-            page(content / "analysis" / owner / revision / "index.md", label(revision), text)
+            page(content / "analysis" / owner / revision / "index.md", f"{label(owner)} — {label(revision)}", text)
             page(content / "analysis" / owner / f"{revision}-context" / "index.md",
                  "Design reconstruction context",
                  (folder / "report/design-context.md").read_text(encoding="utf-8").removeprefix("# Design reconstruction context\n"))

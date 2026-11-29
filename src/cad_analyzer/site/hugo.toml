@@ -10,8 +10,14 @@ displayToggle = true
 [params.navbar]
 displayTitle = true
 displayLogo = false
-width = "wide"
+width = "normal"
+[params.page]
+width = "normal"
+[markup.tableOfContents]
+startLevel = 2
+endLevel = 2
 [params.footer]
+width = "normal"
 displayCopyright = false
 displayPoweredBy = false
 [params.search]
