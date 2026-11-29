@@ -9,6 +9,7 @@ on:
 permissions:
   contents: read
   actions: read
+  pages: read
 concurrency:
   group: analyzer-pages
   cancel-in-progress: false

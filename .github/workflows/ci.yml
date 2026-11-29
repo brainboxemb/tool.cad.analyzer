@@ -47,6 +47,7 @@ jobs:
           docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python -m cad_analyzer.cli build build/smoke-project --out build/site-source --title "CAD Analyzer smoke project" --source-ref "$GITHUB_SHA"
       - name: Build and verify public presentation
         run: |
+          sudo chown -R "$(id -u):$(id -g)" build/site-source
           hugo --source build/site-source --destination "$PWD/build/site" --baseURL "https://brainboxemb.github.io/tool.cad.analyzer/"
           python3 tests/integration/check_site.py build/site
       - uses: actions/upload-artifact@v7
