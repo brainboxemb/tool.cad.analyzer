@@ -12,3 +12,20 @@
     padding-inline: 1.5rem;
   }
 }
+
+/* Native step thumbnails should fit the reading column, not create a wide table. */
+main#content table:has(img[alt^="Step "]) {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+main#content table:has(img[alt^="Step "]) td {
+  width: 33.333%;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+main#content table:has(img[alt^="Step "]) img {
+  width: 100%;
+  height: auto;
+  margin-block: 0 0.4rem;
+}
