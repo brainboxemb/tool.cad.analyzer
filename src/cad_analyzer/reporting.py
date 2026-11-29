@@ -6,6 +6,7 @@ from .adapters.solidcraft_snapshot import load_snapshot
 from .analysis import compare, hints
 from .model import read_json
 from .patterns import observations
+from .design_recognition import analyze, summary_lines
 from .assembly import inventory
 from .design_context import render_context
 from .construction import construction_outline
@@ -16,7 +17,7 @@ def cell(value):
     return str(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("|", "&#124;").replace("\n", " ").replace("\r", " ")
 
 
-def render(snapshot, recommendations, diagrams=None):
+def render(snapshot, recommendations, diagrams=None, recognition=None):
     lines = ["# CAD design analysis", "", f"Source: {cell(snapshot['source']['name'])}",
              f"SHA-256: {snapshot['source']['sha256']}", f"Engine: {cell(snapshot['source']['version'])}",
              ""]
@@ -40,6 +41,8 @@ def render(snapshot, recommendations, diagrams=None):
         origin = [round(row[3], 8) for row in p["world_matrix"][:3]]
         lines.append("| " + " | ".join(map(cell, ["/".join(map(str, p["path"])), p["component"], p["name"], origin])) + " |")
     lines += ["", "World transforms are derived by composing the native local placement matrices; see assembly.json."]
+    if recognition is not None:
+        lines += ["", *summary_lines(recognition)]
     lines += ["", "## Native pattern evidence", ""]
     found = observations(snapshot)
     for row in found:
@@ -58,14 +61,16 @@ def render(snapshot, recommendations, diagrams=None):
 def report(capture_dir: Path, out: Path):
     snapshot = load_snapshot(capture_dir)
     recommendations = hints(snapshot)
+    recognition = analyze(snapshot)
     out.mkdir(parents=True, exist_ok=False)
     write_json(out / "snapshot.json", snapshot)
     write_json(out / "hints.json", recommendations)
     write_json(out / "patterns.json", observations(snapshot))
+    write_json(out / "recognition.json", recognition)
     write_json(out / "assembly.json", inventory(snapshot))
     diagrams = write_sketches(snapshot, out)
-    (out / "report.md").write_text(render(snapshot, recommendations, diagrams), encoding="utf-8")
-    (out / "design-context.md").write_text(render_context(snapshot, recommendations), encoding="utf-8")
+    (out / "report.md").write_text(render(snapshot, recommendations, diagrams, recognition), encoding="utf-8")
+    (out / "design-context.md").write_text(render_context(snapshot, recommendations, recognition), encoding="utf-8")
     return snapshot
 
 
