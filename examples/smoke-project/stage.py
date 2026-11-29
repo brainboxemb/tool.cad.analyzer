@@ -22,3 +22,5 @@ for source, owner in (("individual", "separate-cuts"), ("feature-pattern", "feat
     copy(f"patterns/{source}/001-design/model.sc", f"{owner}/model.sc")
 
 copy("wall-hook/model.sc", "wall-hook/model.sc")
+
+copy("middle-coupler/model.sc", "middle-coupler/model.sc")
