@@ -1,0 +1,31 @@
+# CAD analyzer architecture (proposal)
+
+## Ownership
+
+The analyzer is a reusable Python tool, initially targeting SolidCraft. Actual design research and translation trajectories are external consumers. It does not depend on Forge for normal analysis. Use tool.cad.reference for versioned command contracts, docker.cad.solidcraft for the runtime, and lib.py.cad.verification for downstream geometric equivalence. MCP may consume the analyzer later, not duplicate it.
+
+## Data flow
+
+Native document or captured responses -> engine adapter -> normalized design snapshot -> analysis and revision diff -> rules -> JSON and Markdown reports.
+
+Keep immutable raw evidence and provenance (engine version, input hash, capture scope, command, response and omissions). Normalized facts refer back to evidence. Derived conclusions and optional recommendations carry rule identifiers, confidence and supporting evidence. Missing information is unknown, not an empty or negative fact.
+
+## Incremental design
+
+Support explicit ordered checkpoints first; a revision can add, remove, reorder, rename, suppress or edit features, parameters and occurrences. Feature timeline order is not user edit chronology. Match stable native identity within a document only after qualification; otherwise report ambiguous matches rather than guessing. Preserve parent revision, source digest and coverage. Reuse unchanged evidence only where validity is established. Live monitoring is conditional on a supported read-only interface and change detection contract.
+
+## Modeling hints
+
+Initial rules investigate repeated cuts / regular holes, repeated dimensions, sketch constraints and feature errors. A geometric pattern is not automatically a valid native feature pattern. Hints must cite the affected entities and explain limitations; no automatic edits. Export machine-readable analysis for an agent translating to Forge; verify any candidate through the existing verification owner.
+
+## Package layout (proposed)
+
+- src/cad_analyzer/adapters/solidcraft: engine access and normalization boundary.
+- src/cad_analyzer/model: versioned snapshot and report contracts.
+- src/cad_analyzer/analysis: structural analysis and revision comparison.
+- src/cad_analyzer/rules: independent evidence-based hints.
+- src/cad_analyzer/reporting: deterministic JSON and Markdown.
+- src/cad_analyzer/cli: thin entry point.
+- tests/unit, tests/functional, tests/integration, tests/fixtures: separate test code and evidence/expectations; document each scenario.
+
+Start small; introduce modules as needed rather than empty layers. No dedicated runtime image, database, GUI or additional MCP server in the initial scope.
