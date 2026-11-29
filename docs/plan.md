@@ -24,7 +24,7 @@ After WS1 evidence, define a normalized snapshot model, deterministic JSON/Markd
 
 | Issue | Lane/owner | Status | Next action |
 | --- | --- | --- | --- |
-| #1 | analyzer | now | Qualify automatic detail collection, then assembly coverage and live revision semantics; pattern comparison qualified by #4 |
+| #1 | analyzer | now | Qualify shared nested assembly placement and incremental parameter edits, then live revision semantics; auto inventory qualified by #5 |
 
 ## Next checkpoint
 

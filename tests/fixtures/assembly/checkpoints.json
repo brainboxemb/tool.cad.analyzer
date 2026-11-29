@@ -1,0 +1,110 @@
+[
+  {
+    "revision": "001-nested",
+    "commands": [
+      {
+        "command": "parameters.add",
+        "params": {
+          "name": "spacing",
+          "expression": "10 mm",
+          "unit": "mm"
+        }
+      },
+      {
+        "command": "component.create",
+        "params": {
+          "name": "Module",
+          "grounded": false
+        }
+      },
+      {
+        "command": "component.create",
+        "params": {
+          "name": "Block",
+          "grounded": false
+        }
+      },
+      {
+        "command": "solid.box",
+        "params": {
+          "length": 6,
+          "width": 4,
+          "height": 2,
+          "name": "Block solid",
+          "body_name": "Block body"
+        }
+      },
+      {
+        "command": "component.activate",
+        "params": {
+          "component": 0
+        }
+      }
+    ]
+  },
+  {
+    "revision": "002-place",
+    "commands": [
+      {
+        "command": "occurrence.move",
+        "params": {
+          "occurrence": "Block:1",
+          "translate": [
+            "spacing",
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "command": "occurrence.move",
+        "params": {
+          "occurrence": "Module:1",
+          "to": {
+            "position": [
+              30,
+              0,
+              0
+            ],
+            "axis": [
+              0,
+              0,
+              1
+            ],
+            "angle": "90 deg"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "revision": "003-reuse",
+    "commands": [
+      {
+        "command": "occurrence.copy",
+        "params": {
+          "component": "Module",
+          "parent": 0,
+          "in_place": true,
+          "translate": [
+            0,
+            40,
+            0
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "revision": "004-spacing",
+    "commands": [
+      {
+        "command": "parameters.change",
+        "params": {
+          "name": "spacing",
+          "expression": "15 mm"
+        }
+      }
+    ]
+  }
+]

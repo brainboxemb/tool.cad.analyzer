@@ -1,0 +1,59 @@
+{
+  "definitions": 3,
+  "checkpoints": [
+    {
+      "placements": 2,
+      "paths": 2,
+      "block_origins": [
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "placements": 2,
+      "paths": 2,
+      "block_origins": [
+        [
+          30,
+          10,
+          0
+        ]
+      ]
+    },
+    {
+      "placements": 3,
+      "paths": 4,
+      "block_origins": [
+        [
+          30,
+          10,
+          0
+        ],
+        [
+          30,
+          50,
+          0
+        ]
+      ]
+    },
+    {
+      "placements": 3,
+      "paths": 4,
+      "block_origins": [
+        [
+          30,
+          15,
+          0
+        ],
+        [
+          30,
+          55,
+          0
+        ]
+      ]
+    }
+  ]
+}
