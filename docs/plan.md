@@ -8,6 +8,8 @@ Initial research, SolidCraft 0.50.0 / runtime v0.3.8. PRs #2–#8 qualified save
 
 ## Priorities
 
+- #20: integrate qualified generic recognition from the reconstruction experiment into the existing report/context and portable evidence; verify the installed analyzer on the three pinned reconstruction cases. No AI, Forge execution, model-specific rules or additional native inspection calls in the analyzer.
+
 - #18: make the analysis and context downloads prominent, package portable analysis evidence, present native construction thumbnails before technical detail and shorten the right-hand section index. Qualify through the external template and model-development consumer.
 
 - #16: qualify opt-in native timeline step previews on Wall Hook, retaining source identity and explicit marker/suppression coverage. Publish PNGs and a manifest, not temporary native checkpoints. Extend to assemblies only after native qualification.
