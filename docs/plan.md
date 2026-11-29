@@ -10,7 +10,7 @@ Initial research, SolidCraft 0.50.0 / runtime v0.3.8. PRs #2–#8 qualified save
 
 - #9: finish public package boundary (cadlib/ versus internal modules/) and qualify an installed wheel with the simple template consumer. No SCons, CAD-CI cache integration or elaborate build infrastructure. The user explicitly chose manual enable/disable and simple builds.
 - #7: verify Pages activation and retain the useful smoke examples. Consumer project infrastructure belongs to template.cad.analysis-project.
-- #1: prioritize meaningful analysis of real saved designs, feature dependencies and export limitations, parameter/sketch/assembly semantics, evidence-based hints and useful Forge translation guidance. First deliver a self-contained reconstruction context page and Markdown for Instant-mode AI use (no embedded AI or model-specific recognition code). Then qualify reconstruction against the actual native model and refine useful generic relationships. Improve interpretation, not merely the number of captured fields. Use actual native tests and distinguish facts from hypotheses.
+- #1: prioritize meaningful analysis of real saved designs, feature dependencies and export limitations, parameter/sketch/assembly semantics, evidence-based hints and useful Forge translation guidance. PR #12 delivered a self-contained context page and Markdown for Instant-mode AI use. Improve the readable construction outline and qualify reconstruction against the actual native model, followed by only useful generic relationships. Do not embed AI or model-specific recognition code. Improve interpretation, not merely the number of captured fields. Use actual native tests and distinguish facts from hypotheses.
 
 ## Deferred
 

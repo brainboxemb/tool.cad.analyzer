@@ -8,6 +8,7 @@ from .model import read_json
 from .patterns import observations
 from .assembly import inventory
 from .design_context import render_context
+from .construction import construction_outline
 
 
 def cell(value):
@@ -23,6 +24,7 @@ def render(snapshot, recommendations):
         state = "suppressed" if row.get("suppressed") else "rolled back" if row.get("rolled_back") else "active"
         operation = detail["definition"].get("operation", "—") if detail else "unknown"
         lines.append("| " + " | ".join(map(cell, [row["id"], row["name"], row["type"], operation, state, "captured" if detail else "not requested"])) + " |")
+    lines += [""] + construction_outline(snapshot)
     lines += ["", "## Parameters", "", "| Name | Expression | Value | Unit | Uses |", "| --- | --- | --- | --- | --- |"]
     for p in snapshot["parameters"]:
         lines.append("| " + " | ".join(map(cell, [p["name"], p.get("expression"), p.get("value"), p.get("unit"), ", ".join(p.get("uses", []))])) + " |")
