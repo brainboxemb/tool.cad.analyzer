@@ -132,7 +132,7 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
             prefix = f"../../../data/{owner}/{revision}/"
             links = [f"[Native .sc]({prefix}model.sc)", f"[Capture manifest]({prefix}capture/capture.json)"]
             links.extend(f"[{name}]({prefix}report/{name})" for name in
-                         ("snapshot.json", "assembly.json", "patterns.json", "hints.json", "report.md"))
+                         ("snapshot.json", "assembly.json", "patterns.json", "hints.json", "report.md", "design-context.md"))
             for batch in manifest["batches"]:
                 for key in ("requests", "responses"):
                     filename = batch[key]
@@ -142,11 +142,16 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
             text = "\n".join(["[All checkpoints](../)", "",
                               f"![Native SolidCraft preview]({prefix}preview.png)", "",
                               f"Source file: {source.relative_to(project).as_posix()}", "",
+                              "**Rebuild this design:** [Read complete design context](context/) or "
+                              f"[download the standalone Markdown context]({prefix}report/design-context.md).", "",
                               " · ".join(links), "",
                               (folder / "report/report.md").read_text(encoding="utf-8").removeprefix("# CAD design analysis\n")])
             if delta is not None:
                 text += "\n" + _delta_text(delta)
             page(content / "analysis" / owner / revision / "index.md", label(revision), text)
+            page(content / "analysis" / owner / revision / "context" / "index.md",
+                 "Design reconstruction context",
+                 (folder / "report/design-context.md").read_text(encoding="utf-8").removeprefix("# Design reconstruction context\n"))
             row = {"analysis": owner, "revision": revision, "input": source.relative_to(project).as_posix(),
                    "sha256": digest, "features": len(snap["features"]), "sketches": len(snap["sketches"]),
                    "hints": len(hints), "inspection_batches": manifest["inspection_runtime_starts"]}
