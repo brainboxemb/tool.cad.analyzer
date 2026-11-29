@@ -5,6 +5,7 @@ import json
 
 from .assembly import inventory
 from .patterns import observations
+from .construction import construction_outline
 
 
 def _json(lines, label, value):
@@ -29,8 +30,9 @@ def render_context(snapshot, recommendations):
         "Use the native timeline order, coordinate frames, definitions and selectors below.",
         "Consult the target CAD API separately. Preserve editable history; verify the rebuilt geometry.",
         "Do not invent missing dimensions, constraints, body identities or design intent.", "",
-        "## Source and coverage",
     ]
+    lines.extend(construction_outline(snapshot))
+    lines.extend(["## Source and coverage"])
     coverage = snapshot["coverage"]
     _json(lines, "Source identity and document units:", {
         "source": snapshot["source"], "units": snapshot["document"]["units"],

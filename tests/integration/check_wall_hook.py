@@ -38,3 +38,9 @@ assert snapshot["parameters"] in blocks
 assert snapshot["bodies"] in blocks
 assert snapshot["components"] in blocks
 print("WALL_HOOK_CONTEXT", len(context.encode()), "bytes", len(blocks), "JSON blocks; exact native reconstruction fields retained")
+
+outline = (root / "report/report.md").read_text()
+assert "| 4 | 3 | sketch |" in outline and "| 7 | 6 | sketch |" in outline
+assert "edges: 48 selectors" in outline
+assert "Sketch geometry outline" in outline
+print("WALL_HOOK_OUTLINE explicit sketch references, selector counts and local geometry verified")
