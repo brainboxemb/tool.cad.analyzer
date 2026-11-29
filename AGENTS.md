@@ -6,6 +6,6 @@ This repository owns read-only CAD inspection, normalized analysis, revision com
 
 Write maintained engineering text in English; interact with the user in their language. Follow the shared engineering principles in https://github.com/brainboxemb/meta.cad.solidcraft/blob/main/docs/engineering-principles.md.
 
-Document each substantive change under docs/changes/ and obtain explicit approval before implementing. Keep the plan canonical on main. Keep raw engine evidence separate from derived facts and hypotheses. Never silently alter the inspected design. Do not claim engine behavior from command documentation alone.
+Use issues, focused pull requests and the canonical plan. During initial research no separate numbered change documents or approval gates are required for ordinary iterations. Record significant architecture decisions and discuss breaking public contracts before implementation. Keep raw engine evidence separate from derived facts and hypotheses. Never silently alter the inspected design. Do not claim engine behavior from command documentation alone.
 
 Prefer focused modules and offline unit tests with separate fixtures and expected results. Use native engine tests for engine-specific behavior; batch compatible queries and avoid repeated runtime startup.

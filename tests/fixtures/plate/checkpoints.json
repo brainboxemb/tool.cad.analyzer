@@ -1,0 +1,169 @@
+[
+  {
+    "revision": "001-base",
+    "commands": [
+      {
+        "command": "parameters.add",
+        "params": {
+          "name": "thickness",
+          "expression": "4 mm",
+          "unit": "mm"
+        }
+      },
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "name": "Base"
+        }
+      },
+      {
+        "command": "sketch.rectangle.two_point",
+        "params": {
+          "p0": [
+            -30,
+            -10
+          ],
+          "p1": [
+            30,
+            10
+          ]
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Base",
+          "distance": "thickness",
+          "operation": "new",
+          "name": "Plate extrusion",
+          "body_name": "Plate"
+        }
+      }
+    ],
+    "features": [
+      "Plate extrusion"
+    ],
+    "sketches": [
+      "Base"
+    ]
+  },
+  {
+    "revision": "002-cut",
+    "commands": [
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": {
+            "face": [
+              0,
+              0,
+              4
+            ],
+            "body": "Plate"
+          },
+          "name": "Hole"
+        }
+      },
+      {
+        "command": "sketch.circle.center",
+        "params": {
+          "center": [
+            0,
+            0
+          ],
+          "diameter": 8
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Hole",
+          "through_all": true,
+          "direction": "negative",
+          "operation": "cut",
+          "targets": [
+            "Plate"
+          ],
+          "name": "Hole cut"
+        }
+      }
+    ],
+    "features": [
+      "Plate extrusion",
+      "Hole cut"
+    ],
+    "sketches": [
+      "Base",
+      "Hole"
+    ]
+  },
+  {
+    "revision": "003-thickness",
+    "commands": [
+      {
+        "command": "parameters.change",
+        "params": {
+          "name": "thickness",
+          "expression": "6 mm"
+        }
+      }
+    ],
+    "features": [
+      "Plate extrusion",
+      "Hole cut"
+    ],
+    "sketches": [
+      "Base",
+      "Hole"
+    ]
+  },
+  {
+    "revision": "004-rename",
+    "commands": [
+      {
+        "command": "timeline.rename",
+        "params": {
+          "feature": "Hole cut",
+          "name": "Mounting cut"
+        }
+      }
+    ],
+    "features": [
+      "Plate extrusion",
+      "Mounting cut"
+    ],
+    "sketches": [
+      "Base",
+      "Hole"
+    ]
+  },
+  {
+    "revision": "005-suppress",
+    "commands": [
+      {
+        "command": "timeline.suppress",
+        "params": {
+          "feature": "Mounting cut",
+          "suppressed": true
+        }
+      }
+    ],
+    "features": [
+      "Plate extrusion",
+      "Mounting cut"
+    ],
+    "sketches": [
+      "Base",
+      "Hole"
+    ]
+  }
+]

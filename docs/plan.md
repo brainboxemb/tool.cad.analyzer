@@ -2,30 +2,30 @@
 
 Canonical unfinished-work plan on main. This repository owns reusable CAD design analysis, revision comparison, reporting and modeling hints; actual design research trajectories are separate consumers.
 
-## Current accepted baseline
+## Current baseline
 
-Repository initialized; no executable analyzer or qualified native behavior yet. SolidCraft 0.50.0 is the proposed first qualification target.
+Initial research phase; SolidCraft 0.50.0 / CAD runtime v0.3.8 is the first qualification target. No public analyzer schema or release yet.
 
 ## Lane rule
 
-Bootstrap documentation on main. Proposed implementation lanes: short-lived branches into dev by squash, then qualified dev into main by merge commit. Establish dev with the first approved implementation; do not release before native qualification.
+Use main as stable and short-lived issue branches with PRs. Add a permanent dev lane only when parallel release/implementation work warrants it. Issues and PRs track ordinary development; separate numbered change records are not required during initial research.
 
 ## Active workstreams
 
 ### WS1 — Native inspection qualification
 
-Proposed change 0001 / #1. Confirm available evidence, identity stability, capture cost and live observation support. Await explicit approval before implementation.
+#1: capture real native responses for explicit checkpoints, compare identity across changes, establish coverage and cost. Initial capture CLI and probe are the first step; CI must qualify them. Test patterns, assemblies, reopen, undo/redo and live observation before claiming support.
 
 ### WS2 — Analyzer implementation
 
-After WS1, propose snapshot model, adapter, deterministic JSON/Markdown report and revision diff. Add independent rules and modeling hints after the evidence contract is proven. External Forge/MCP integration and Pages examples follow qualified outputs.
+After WS1 evidence, define a normalized snapshot model, deterministic JSON/Markdown report and revision diff. Add independent evidence-based hints, followed by external Forge/MCP integration and Pages examples.
 
 ## Open issue assignment
 
 | Issue | Lane/owner | Status | Next action |
 | --- | --- | --- | --- |
-| #1 | analyzer | now | Approve change 0001, then execute native qualification |
+| #1 | analyzer | now | Run initial native probe; inspect raw results and expand scenario coverage |
 
 ## Next checkpoint
 
-A reproducible, version-pinned native inspection capability matrix. No release or claim of live support before the evidence is available.
+A reproducible, version-pinned native inspection capability matrix. No release or claim of live support before evidence is available.
