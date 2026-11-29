@@ -20,3 +20,5 @@ for root, owner in (("probe", "plate"), ("assembly/probe", "nested-assembly")):
 for source, owner in (("individual", "separate-cuts"), ("feature-pattern", "feature-pattern"),
                       ("sketch-pattern", "sketch-pattern")):
     copy(f"patterns/{source}/001-design/model.sc", f"{owner}/model.sc")
+
+copy("wall-hook/model.sc", "wall-hook/model.sc")

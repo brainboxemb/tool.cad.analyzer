@@ -14,3 +14,5 @@ The smoke build takes only the staged .sc files as inputs. No fixture commands, 
 For a real consumer, save .sc files directly in this layout; no staging script is needed. A revisions folder declares a single ordered design lineage. Use independent owner folders for unrelated or alternative designs.
 
 The generated site includes native files, previews, raw inspection evidence and normalized reports. Publish only inputs and metadata suitable for public distribution.
+
+The Wall Hook is a real saved model from the stable CAD catalog build branch, pinned to commit `0d2c16932366544ad0dfc330647e9e60d170c967`, path `main/models/wall-hook/model.sc`, Git blob `72d9961eef9990259af7875d5e43245dcfa8051c`. The smoke staging fetches those exact bytes, without using the original Forge source as analyzer input.
