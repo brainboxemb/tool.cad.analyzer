@@ -13,7 +13,7 @@ class CaptureTests(unittest.TestCase):
     def test_only_read_only_commands(self):
         requests = inspection_requests(["Cut"], ["Hole"])
         self.assertEqual([x["command"] for x in requests],
-                         ["document.inspect", "parameters.list", "component.list",
+                         ["document.revision", "document.inspect", "parameters.list", "component.list",
                           "timeline.inspect", "sketch.inspect"])
         self.assertEqual(requests[-2]["params"], {"feature": "Cut"})
 
@@ -32,7 +32,7 @@ class CaptureTests(unittest.TestCase):
                 manifest = capture(model, out)
                 self.assertEqual(run.call_count, 2)
             self.assertEqual((out / "responses.json").read_text(), raw)
-            self.assertEqual(manifest["request_count"], 3)
+            self.assertEqual(manifest["request_count"], 4)
             self.assertTrue(manifest["source_unchanged"])
             self.assertEqual(json.loads((out / "capture.json").read_text()), manifest)
             with patch("cad_analyzer.adapters.solidcraft.check_version", return_value="0.50.0"):

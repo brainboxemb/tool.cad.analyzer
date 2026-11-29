@@ -12,6 +12,7 @@ Tracking: #1. Target SolidCraft 0.50.0, runtime v0.3.8. The versioned command ca
 | model.faces / model.edges | Optional detailed geometry |
 | timeline.dependents | Dependency information; qualify cost and non-mutation first |
 | timeline.export_script | Reconstructed script, not original interaction history; catalog excludes components/assemblies and identifies omitted content |
+| document.revision | Candidate lightweight live change detector; counter is process-scoped and documented identity semantics need qualification across reopen |
 | document.list | Active document and dirty state; not a change-event API |
 | engine.describe | Version-specific typed contracts where available |
 

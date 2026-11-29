@@ -18,6 +18,7 @@ def command(name: str, **params) -> dict:
 def inspection_requests(features=(), sketches=()) -> list[dict]:
     """Build only fixed read-only queries; user names are data, never commands."""
     return [
+        command("document.revision"),
         command("document.inspect", measure=True, sketch_counts=True, timeline="summary"),
         command("parameters.list"),
         command("component.list"),

@@ -3,10 +3,11 @@ import argparse
 import json
 from pathlib import Path
 
-from .adapters.solidcraft import capture, run_cli, write_json
+from .adapters.solidcraft import capture, check_version, run_cli, write_json
 
 
 def run_probe(out: Path, fixture: Path, cli: str) -> None:
+    check_version(cli)
     out = out.resolve()
     steps = json.loads(fixture.read_text(encoding="utf-8"))
     out.mkdir(parents=True, exist_ok=False)
@@ -31,6 +32,7 @@ def run_probe(out: Path, fixture: Path, cli: str) -> None:
                       "request_count": evidence["request_count"],
                       "capture": step["revision"] + "/capture/capture.json"})
         write_json(out / "revisions.json", index)
+        print(f"{step['revision']}: {evidence['request_count']} queries; {evidence['elapsed_seconds']} s", flush=True)
         previous = native
 
 
