@@ -40,6 +40,10 @@ for row in rows:
     context = (path.parent.parent / f"{rev}-context/index.html").read_text()
     assert "Ordered native feature history" in context and "Sketch reconstruction" in context
     assert f"{rev}-context/" in html
+    assert "Design overview" in html and "Step-by-step construction" in html
+    for diagram in (data / "report/sketches").glob("*.svg"):
+        assert any(url.endswith(f"data/{owner}/{rev}/report/sketches/{diagram.name}") for url in parser.urls)
+        assert diagram.read_text().startswith("<svg")
     if (data / "report/diff.json").exists():
         assert "Changes from previous checkpoint" in html
         assert any(url.endswith(f"data/{owner}/{rev}/report/diff.json") for url in parser.urls)

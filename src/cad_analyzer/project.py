@@ -144,8 +144,8 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
                               f"Source file: {source.relative_to(project).as_posix()}", "",
                               f"**Rebuild this design:** [Read complete design context](../{revision}-context/) or "
                               f"[download the standalone Markdown context]({prefix}report/design-context.md).", "",
-                              " · ".join(links), "",
-                              (folder / "report/report.md").read_text(encoding="utf-8").removeprefix("# CAD design analysis\n")])
+                              (folder / "report/report.md").read_text(encoding="utf-8").removeprefix("# CAD design analysis\n").replace("](sketches/", f"]({prefix}report/sketches/"), "",
+                              "## Technical evidence and downloads", "", " · ".join(links)])
             if delta is not None:
                 text += "\n" + _delta_text(delta)
             page(content / "analysis" / owner / revision / "index.md", label(revision), text)

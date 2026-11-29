@@ -41,6 +41,12 @@ print("WALL_HOOK_CONTEXT", len(context.encode()), "bytes", len(blocks), "JSON bl
 
 outline = (root / "report/report.md").read_text()
 assert "| 4 | 3 | sketch |" in outline and "| 7 | 6 | sketch |" in outline
-assert "edges: 48 selectors" in outline
-assert "Sketch geometry outline" in outline
+assert "48 selectors" in outline
+assert "Step-by-step construction" in outline
+assert "World (X,Y,Z)" in outline and "Local (u,v)" in outline
+for sketch_id in (3,6):
+    svg = (root / f"report/sketches/sketch-{sketch_id}.svg").read_text()
+    assert "X/Z plane view" in svg and "<line " in svg
+    assert f"sketches/sketch-{sketch_id}.svg" in outline
+assert "32 × 15 × 57" in outline
 print("WALL_HOOK_OUTLINE explicit sketch references, selector counts and local geometry verified")
