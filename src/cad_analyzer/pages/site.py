@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 
 from .timeline import gallery, markdown as step_markdown
+from .reproduction import render_reproduction
 
 
 def initialize_site(out: Path):
@@ -14,7 +15,7 @@ def initialize_site(out: Path):
     shutil.copytree(Path(__file__).resolve().parents[1] / "site", out)
 
 
-def write_revision(content, folder, owner, revision, source_path, manifest, steps, delta):
+def write_revision(content, folder, owner, revision, source_path, manifest, steps, delta, *, reproduction=None):
     """Write the analysis, reconstruction context and optional gallery pages."""
     prefix = f"../../../data/{owner}/{revision}/"
     links = [f"[Native .sc]({prefix}model.sc)", f"[Capture manifest]({prefix}capture/capture.json)"]
@@ -32,10 +33,20 @@ def write_revision(content, folder, owner, revision, source_path, manifest, step
              f"[Native model (.sc)]({prefix}model.sc)"]
     if steps is not None:
         quick.append(f"**[View all {len(steps['steps'])} construction steps](../{revision}-steps/)**")
+    reproduction_text = ""
+    if reproduction is not None:
+        quick.append(f"**[Forge reproduction — {reproduction['status']}](../{revision}-reproduction/)**")
+        reproduction_text = ("## Forge reproduction\n\n" +
+                             f"Status: **{reproduction['status']}**. " +
+                             f"[View generated model and verification](../{revision}-reproduction/).\n")
+        page(content / "analysis" / owner / f"{revision}-reproduction" / "index.md",
+             "Forge reproduction", f"[Back to full analysis](../{revision}/)\n\n" +
+             render_reproduction(folder, prefix, reproduction))
     gallery_text = ("## Native timeline step views\n\n" + gallery(steps, prefix + "steps/") +
                     f"\n\n[Open full-size step gallery](../{revision}-steps/)\n") if steps is not None else ""
     text = "\n".join(["[All checkpoints](../)", "", " · ".join(quick), "",
                       f"![Native SolidCraft preview]({prefix}preview.png)", "",
+                      reproduction_text,
                       gallery_text,
                       f"Source file: {source_path}", "",
                       f"**Rebuild this design:** [Read complete design context](../{revision}-context/) or "

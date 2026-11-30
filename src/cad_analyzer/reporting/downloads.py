@@ -19,10 +19,10 @@ def package_analysis(folder: Path) -> Path:
         "lists native timeline views and links their images. "
         "The capture and report JSON files preserve technical evidence.\n\n"
         "revision.yml, when present, records designer-maintained revision metadata. "
-        "The native .sc is a separate download, not included in this archive.\n"
+        "The native .sc files are separate downloads, not included in this archive.\n"
     )
     paths = [folder / "preview.png"]
-    for part in ("report", "capture", "steps"):
+    for part in ("report", "capture", "steps", "reproduction"):
         paths.extend(p for p in (folder / part).rglob("*") if p.is_file())
     register = folder.parent / "revision.yml"
     with ZipFile(target, "w", compression=ZIP_DEFLATED, compresslevel=6) as archive:

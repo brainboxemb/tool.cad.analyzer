@@ -32,10 +32,20 @@ Inputs are `analysis/<owner>/model.sc` or `analysis/<owner>/revisions/NNN-name.s
 
 The [smoke project](examples/smoke-project/) exercises this same CLI with native fixture files. CI renders and verifies the site and uploads the `pages-site` artifact. The separate Pages workflow deploys a successful main artifact without rerunning CAD; select GitHub Actions as the Pages source in repository settings, then run Pages manually if needed.
 
-Each report also includes `design-context.md`: a self-contained reconstruction dossier for a human or AI assistant. It retains ordered native definitions and selectors, sketch geometry/frames/constraints, parameter expressions and evaluated values, assembly placements, measurements and explicit limitations. The project site exposes it as a readable context page and downloadable Markdown. It does not generate Forge code or prove geometry equivalence.
+Each report also includes `design-context.md`: a self-contained reconstruction dossier for a human or AI assistant. It retains ordered native definitions and selectors, sketch geometry/frames/constraints, parameter expressions and evaluated values, assembly placements, measurements and explicit limitations. The project site exposes it as a readable context page and downloadable Markdown. The context itself does not generate Forge code or prove geometry equivalence.
 
 Reports also include `recognition.json` and a repeated-design-structures section in both the construction report and standalone reconstruction context. These derived candidates use the captured snapshot only (no extra native calls). They identify translation-equivalent line/arc sketch extrusions, same-shape primitive families, simple axis-aligned runs, shared-value candidates and explicit parameter-name references. The evidence includes feature IDs, response indexes and limitations. A recognized pattern or shared value does not establish design intent; verify any authored CAD replacement independently. Existing native pattern evidence and through-cut hints remain separate.
 
 ## Repository qualification
 
 The root `runtime.yml` selects the exact native image and engine version. CI-only dependencies live in `modules/ci/requirements.txt`; run the native and presentation acceptance stages with `python modules/ci/native.py` and `python modules/ci/presentation.py` on a clean Linux build runner. Neither CI tooling nor its dependencies belongs in the installed analyzer wheel.
+
+## Optional Forge reproduction
+
+With the compatible Forge and CAD verification wheels installed (repository acceptance pins in `dependencies.repos`), select an analysis owner explicitly:
+
+```sh
+cad-analyzer build path/to/project --out build/site-source --forge-reproduction wall-hook
+```
+
+This generates `reproduction/model.py`, compiles and replays it to a separate native file, captures the candidate and compares native measurements and ordered history. The existing model page links a dedicated reproduction page with status, source, images and checks. `unsupported`, `blocked` and `different` are explicit results, not successes. Normal analysis still has no third-party dependency. The first transfer covers the deterministic reconstruction and native measurement/history screening; independent sampled surface verification and external project configuration follow. No automatic AI or semantic parameter optimization.

@@ -28,6 +28,7 @@ def main():
     build.add_argument("--title", default="CAD Analysis")
     build.add_argument("--source-ref")
     build.add_argument("--step-previews", action="append", default=[], metavar="OWNER")
+    build.add_argument("--forge-reproduction", action="append", default=[], metavar="OWNER")
     args = parser.parse_args()
     if args.action == "capture":
         if args.summary_only and (args.feature or args.sketch):
@@ -40,7 +41,8 @@ def main():
     elif args.action == "trajectory":
         trajectory(args.input, args.out)
     else:
-        build_project(args.project, args.out, cli=args.cli, title=args.title, source_ref=args.source_ref, step_previews=args.step_previews)
+        build_project(args.project, args.out, cli=args.cli, title=args.title, source_ref=args.source_ref, step_previews=args.step_previews,
+                      forge_reproduction=args.forge_reproduction)
 
 
 if __name__ == "__main__":

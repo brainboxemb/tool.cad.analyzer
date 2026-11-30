@@ -56,6 +56,7 @@ def _fetch(folder, case):
 def _check(name, folder, case):
     from cad_analyzer.adapters.solidcraft import capture
     from cad_analyzer.reporting import report
+    from cad_analyzer.reproduction.runner import reproduce
 
     _, _, _, digest, feature_count = case
     source = folder / "model.sc"
@@ -79,6 +80,11 @@ def _check(name, folder, case):
             assert any(g["kind"] == kind and len(g["members"]) == 24 for g in groups), result
         runs = [r for g in groups for r in g["regular_runs"]]
         assert sum(abs(r["pitch_mm"] - 10) < 1e-6 for r in runs) >= 5, result
+    reproduction = reproduce(source, snapshot, folder / "reproduction")
+    print("REPRODUCTION_CASE", name, json.dumps(reproduction), flush=True)
+    assert reproduction["status"] == "pass", reproduction
+    assert reproduction["checks_total"] == reproduction["checks_passed"] == 10
+    assert reproduction["source_unchanged"]
     print("RECOGNITION_CASE", name, json.dumps({
         "groups": [{"kind": g["kind"], "members": len(g["members"]),
                     "runs": g["regular_runs"]} for g in groups],

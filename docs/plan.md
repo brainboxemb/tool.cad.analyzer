@@ -8,8 +8,7 @@ Initial research, SolidCraft 0.50.0 / runtime v0.3.8. PRs #2–#8 qualified save
 
 ## Priorities
 
-- #25 (first): simplify CI, externalize native runtime configuration, audit Python style and separate analysis, project orchestration and presentation responsibilities. Preserve installed package and consumer contracts. Complete this before #24.
-- #24: optional end-to-end Forge reproduction using the qualified converter, installed dependencies, replay and verification, and the existing model analysis pages. Normal analysis remains independent of Forge.
+- #24 (first): qualify deterministic Forge reproduction with the three pinned experiment cases and existing Wall Hook Pages; use the installed optional Forge and verification dependencies. Complete independent surface verification through the verification owner, then template and real model-development adoption. No automatic AI or semantic optimization. Normal analysis stays dependency-free.
 
 - #22: align analyzer Pages with the shared Hugo/Hextra visual baseline; qualify rendered desktop/mobile light/dark views and propagate the packaged site through the existing template pin.
 
