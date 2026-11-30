@@ -14,6 +14,9 @@ def main():
     env = dict(os.environ, PYTHONPATH=target)
     subprocess.run([sys.executable, "/workspace/tests/integration/check_recognition.py",
                     "check", "/workspace/build/recognition-cases"], env=env, check=True)
+    subprocess.run([sys.executable, "/workspace/tests/integration/check_generalization.py",
+                    "/workspace/build/generalization-cases"],
+                   env=dict(env, PYTHONPATH=target + os.pathsep + "/workspace"), check=True)
     subprocess.run([sys.executable, "-m", "cad_analyzer.cli", "build",
                     "/workspace/build/smoke-project", "--out", "/workspace/build/site-source",
                     "--title", "CAD Analyzer smoke project", "--source-ref",
