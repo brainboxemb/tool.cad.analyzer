@@ -104,6 +104,18 @@ def _render_review(root, prefix):
                          f"{run['distance_mm']:.9g} | {run['maximum_fit_residual_mm']:.6g} |")
         lines += ["", f"Default geometry: **{cell(review.get('profile_default_geometry', 'not verified'))}**. "
                   "Profile dimension/count edits have not been qualified; the measured law is not recovered intent."]
+    mirrors = review.get("mirrored_profiles", [])
+    if mirrors:
+        lines += ["", "### Mirrored profile reuse", "",
+                  "A measured seed profile is reused with local coordinate sign transforms. "
+                  "Original sketch names, offsets, extrusion distances and feature order are retained.",
+                  "", "| Profiles | Plane | Sign transforms | Maximum residual (mm) |",
+                  "| ---: | --- | --- | ---: |"]
+        for run in mirrors:
+            lines.append(f"| {run['count']} | {cell(run['plane'])} | "
+                         f"{run['sign_transforms']} | {run['maximum_match_residual_mm']:.6g} |")
+        lines += ["", f"Default geometry: **{cell(review.get('profile_default_geometry', 'not verified'))}**. "
+                  "Mirrored profile edits have not been qualified."]
     default = review.get("default_reproduction", {})
     if default:
         lines += ["", f"Default geometry: **{cell(default['status'])}**."]
