@@ -8,8 +8,62 @@ from ..adapters.solidcraft import capture, sha256, write_json
 from ..adapters.solidcraft_previews import preview
 from ..adapters.solidcraft_snapshot import load_snapshot
 from .health import warning_inventory
-from .parametric import generate_candidate
+from .parametric import generate_candidate, propose_sharing
 from .runner import reproduce
+
+
+def review_parameters(native: Path, snapshot: dict, recognition: dict,
+                      baseline: Path, out: Path, *, cli="solidcraft-cli") -> dict:
+    """Choose one supported improvement automatically from existing evidence.
+
+    Keep native work bounded to one family per checkpoint. Prefer the largest
+    reduction in independent fields, then the smallest diameter, then IDs.
+    A fixed +0.1 mm probe qualifies only that edit, not a design requirement.
+    """
+    digest = snapshot["source"]["sha256"]
+    if sha256(native) != digest:
+        raise ValueError("Native source differs from captured snapshot")
+    baseline_result = json.loads((baseline / "reproduction.json").read_text())
+    if baseline_result["source_sha256"] != digest:
+        raise ValueError("Independent baseline belongs to another native source")
+    proposals = []
+    result = {
+        "schema": "forge-parameter-review/1",
+        "source_sha256": digest,
+        "status": "blocked",
+        "stage": "selection",
+        "selection_policy": "largest family, smallest diameter, stable feature order; one trial",
+        "test_delta_mm": 0.1,
+        "proposals": proposals,
+        "source_unchanged": True,
+    }
+    try:
+        if baseline_result["status"] != "pass":
+            result["reason"] = "Independent reproduction did not pass"
+        else:
+            mapping = json.loads((baseline / "mapping.json").read_text())
+            proposals.extend(propose_sharing(snapshot, recognition, mapping))
+            proposals.sort(key=lambda p: (-len(p["fields"]), p["default_mm"], p["feature_ids"]))
+            if not proposals:
+                result.update(status="no_candidate", reason="No supported shared diameter family")
+            else:
+                selected = proposals[0]
+                result = qualify_shared_diameter(
+                    native, snapshot, baseline, out,
+                    feature_ids=selected["feature_ids"],
+                    diameter_mm=round(selected["default_mm"] + 0.1, 10), cli=cli,
+                )
+                result.update(
+                    selection_policy="largest family, smallest diameter, stable feature order; one trial",
+                    test_delta_mm=0.1, proposals=proposals,
+                )
+    except Exception as exc:
+        result.update(status="blocked", reason=f"{type(exc).__name__}: {exc}")
+    if sha256(native) != digest:
+        raise RuntimeError("Source changed during automatic parameter review")
+    out.mkdir(parents=True, exist_ok=True)
+    write_json(out / "review.json", result)
+    return result
 
 
 def qualify_shared_diameter(
