@@ -7,6 +7,7 @@ from ..adapters.solidcraft_previews import preview
 from ..adapters.solidcraft_snapshot import load_snapshot
 from .comparison import compare
 from .converter import Unsupported, translate
+from .surface import verify_surfaces
 
 
 def reproduce(native: Path, snapshot: dict, out: Path, *, cli="solidcraft-cli") -> dict:
@@ -24,7 +25,7 @@ def reproduce(native: Path, snapshot: dict, out: Path, *, cli="solidcraft-cli") 
         "source_sha256": digest,
         "status": "blocked",
         "stage": "translation",
-        "scope": "Native measurement and history screening, not exact BREP equivalence",
+        "scope": "Native measurement/history and sampled surface screening, not exact BREP equivalence",
     }
     try:
         source, mapping = translate(snapshot)
@@ -51,10 +52,18 @@ def reproduce(native: Path, snapshot: dict, out: Path, *, cli="solidcraft-cli") 
         preview(rebuilt, out / "preview.png", cli)
         comparison = compare(snapshot, candidate)
         write_json(out / "comparison.json", comparison)
-        result.update(status=comparison["status"], stage="complete",
+        result.update(measurement_status=comparison["status"],
                       candidate_sha256=manifest["source_sha256"],
                       checks_passed=sum(check["pass"] for check in comparison["checks"]),
                       checks_total=len(comparison["checks"]))
+        result["stage"] = "surface-verification"
+        surface = verify_surfaces(native, rebuilt, out, cli=cli)
+        result.update(surface_status=surface["status"],
+                      surface_max_mm=max(surface[key]["max_mm"] for key in
+                                         ("source_to_candidate", "candidate_to_source")),
+                      surface_tolerance_mm=surface["tolerance_mm"],
+                      status="pass" if comparison["status"] == surface["status"] == "pass"
+                      else "different", stage="complete")
     except Unsupported as exc:
         result.update(status="unsupported", reason=str(exc))
     except Exception as exc:

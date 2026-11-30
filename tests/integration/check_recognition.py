@@ -85,6 +85,13 @@ def _check(name, folder, case):
     assert reproduction["status"] == "pass", reproduction
     assert reproduction["checks_total"] == reproduction["checks_passed"] == 10
     assert reproduction["source_unchanged"]
+    assert reproduction["surface_status"] == "pass"
+    assert reproduction["surface_max_mm"] <= 0.05
+    surface = json.loads((folder / "reproduction/surface.json").read_text())
+    assert surface["source_export"]["source_sha256"] == digest
+    assert surface["candidate_export"]["source_sha256"] == reproduction["candidate_sha256"]
+    assert all(surface[key]["over_tolerance"] == 0 for key in
+               ("source_to_candidate", "candidate_to_source"))
     print("RECOGNITION_CASE", name, json.dumps({
         "groups": [{"kind": g["kind"], "members": len(g["members"]),
                     "runs": g["regular_runs"]} for g in groups],
