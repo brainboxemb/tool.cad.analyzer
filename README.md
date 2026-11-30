@@ -49,3 +49,7 @@ cad-analyzer build path/to/project --out build/site-source --forge-reproduction 
 ```
 
 This generates `reproduction/model.py`, compiles and replays it to a separate native file, captures the candidate and compares native measurements and ordered history. The existing model page links a dedicated reproduction page with status, source, images and checks. `unsupported`, `blocked` and `different` are explicit results, not successes. Normal analysis still has no third-party dependency. A passing reproduction requires native measurement/history and independent bidirectional sampled surface screening. No automatic AI or semantic parameter optimization.
+
+### Review-only parameter sharing
+
+`mapping.json` records baseline scalar field provenance, including native parameter ID, expression, unit, value and emitted quantity/conversion factor. The Python reproduction API optionally accepts an explicit `shared_diameter_features` selection for a separately verified candidate. The selected family must match native cylinder-cut semantics and exact expression evidence; the independent baseline remains unchanged. Default-geometry acceptance does not qualify parameter edits. The native acceptance suite exercises a controlled diameter change on one current Middle Coupler pair and retains the candidate and edit evidence separately. Automatic candidate publication or original design-intent recovery is not part of this stage.
