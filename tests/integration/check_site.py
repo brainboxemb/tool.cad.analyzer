@@ -44,6 +44,23 @@ def main():
                     if step["image"]:
                         assert step["image"] in html and step["image"] in gallery_html
                         assert archive.read("steps/" + step["image"]) == (data / "steps" / step["image"]).read_bytes()
+        if owner == "wall-hook":
+            assert row["forge_reproduction"] == "pass", row
+            reproduction = data / "reproduction"
+            result = json.loads((reproduction / "reproduction.json").read_text())
+            assert result["source_sha256"] == row["sha256"]
+            assert result["checks_passed"] == result["checks_total"] == 10
+            assert hashlib.sha256((reproduction / "model.sc").read_bytes()).hexdigest() == result["candidate_sha256"]
+            assert f"{rev}-reproduction/" in html
+            detail = (path.parent.parent / f"{rev}-reproduction/index.html").read_text()
+            assert "Generated Forge model" in detail and "Native measurement and history checks" in detail
+            assert "reproduction/preview.png" in detail and "reproduction/model.py" in detail
+            assert "reproduction/model.sc" in detail
+            with ZipFile(data / "analysis.zip") as archive:
+                assert archive.read("reproduction/model.py") == (reproduction / "model.py").read_bytes()
+                assert archive.read("reproduction/comparison.json") == (reproduction / "comparison.json").read_bytes()
+        else:
+            assert "forge_reproduction" not in row
         assert hashlib.sha256((data / "model.sc").read_bytes()).hexdigest() == row["sha256"]
         assert (data / "preview.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
         for filename in ("preview.png", "model.sc", "report/snapshot.json", "report/hints.json", "report/recognition.json", "report/design-context.md", "capture/capture.json"):
