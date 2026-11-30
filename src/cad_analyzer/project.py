@@ -14,18 +14,22 @@ from .pages.site import initialize_site, write_revision, write_catalog
 from .pages.site import page as page, label as label
 from .pages.timeline import markdown as step_markdown
 from .reporting.downloads import package_analysis
+from .reproduction.runner import reproduce
 
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 REVISION = re.compile(r"([0-9]{3})-[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
-def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD Analysis", source_ref=None, step_previews=()):
+def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD Analysis", source_ref=None, step_previews=(), forge_reproduction=()):
     """Build analysis evidence and delegate presentation for saved designs."""
     project, out = project.resolve(strict=True), out.resolve()
     cases = discover(project)
     selected = set(step_previews)
     if not selected <= {owner for owner, _ in cases}:
         raise ValueError("Unknown step-preview owner")
+    reproduction_owners = set(forge_reproduction)
+    if not reproduction_owners <= {owner for owner, _ in cases}:
+        raise ValueError("Unknown Forge reproduction owner")
     if out == project or out.is_relative_to(project / "analysis"):
         raise ValueError("Output must be outside the analysis input tree")
     if out.exists():
@@ -52,6 +56,8 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
                 raise RuntimeError("Capture source hash mismatch")
             preview(native, folder / "preview.png", cli)
             steps = preview_steps(native, snap, folder / "steps", cli=cli) if owner in selected else None
+            reproduction = (reproduce(native, snap, folder / "reproduction", cli=cli)
+                            if owner in reproduction_owners else None)
             if sha256(native) != digest or sha256(source) != digest:
                 raise RuntimeError("Source changed during project build")
             delta = compare(previous, snap) if previous is not None else None
@@ -62,12 +68,14 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
             package_analysis(folder)
             hints = read_json(folder / "report/hints.json")
             write_revision(content, folder, owner, revision,
-                           source.relative_to(project).as_posix(), manifest, steps, delta)
+                           source.relative_to(project).as_posix(), manifest, steps, delta, reproduction=reproduction)
             row = {"analysis": owner, "revision": revision, "input": source.relative_to(project).as_posix(),
                    "sha256": digest, "features": len(snap["features"]), "sketches": len(snap["sketches"]),
                    "hints": len(hints), "inspection_batches": manifest["inspection_runtime_starts"]}
             if steps is not None:
                 row["step_previews"] = {"count": len(steps["steps"]), "images": sum(bool(s["image"]) for s in steps["steps"])}
+            if reproduction is not None:
+                row["forge_reproduction"] = reproduction["status"]
             rows.append(row)
             previous = snap
     write_catalog(content, cases, rows, title, source_ref)
