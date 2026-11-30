@@ -53,8 +53,53 @@ def render_reproduction(folder, prefix, result):
     if (root / "model.py").is_file():
         source = (root / "model.py").read_text(encoding="utf-8")
         lines += ["", "## Generated Forge model", "", "~~~python", source.rstrip(), "~~~", ""]
+    review = root / "parametric/review.json"
+    if review.is_file():
+        lines.extend(_render_review(root / "parametric", prefix + "reproduction/parametric/"))
     lines += ["", "## Limits", "",
               "This is deterministic reproduction of supported native history, not recovery of original design intent.",
               "Original constraints and semantic parameter sharing are not automatically recovered."]
     lines += [f"- {cell(item)}" for item in result.get("limitations", [])]
     return "\n".join(lines)
+
+
+def _render_review(root, prefix):
+    """Show separately qualified candidate and one measured edit, not inferred intent."""
+    review = json.loads((root / "review.json").read_text(encoding="utf-8"))
+    lines = ["", "## Parametric review candidate", "",
+             f"**Status: {cell(review['status'])}** — {cell(review['stage'])}",
+             "", "The independent reproduction above is retained unchanged.",
+             "", f"[Review evidence]({prefix}review.json)"]
+    if review.get("reason"):
+        lines += ["", cell(review["reason"])]
+    if "proposal" in review:
+        p = review["proposal"]
+        lines += ["", f"Shared parameter: `{p['parameter']}` ({p['default_mm']} mm). "
+                  f"Native features: {', '.join(map(str, p['feature_ids']))}.",
+                  "", f"Scalar fields: {review['baseline_fields']} → {review['candidate_fields']}.",
+                  "", "Matching native expressions support this proposal; original design intent is not proven."]
+    default = review.get("default_reproduction", {})
+    if default:
+        lines += ["", f"Default geometry: **{cell(default['status'])}**."]
+        if "surface_max_mm" in default:
+            lines.append(f"Maximum sampled deviation: {default['surface_max_mm']:.6g} mm.")
+    edit = review.get("edit", {})
+    if "checks" in edit:
+        lines += ["", "### Controlled diameter edit", "",
+                  f"{edit['old_diameter_mm']} → {edit['new_diameter_mm']} mm.",
+                  "", f"Observed radii: {edit['observed_radii_mm']} mm.",
+                  "", f"Volume: {edit['volume_before_mm3']} → {edit['volume_after_mm3']} mm³.",
+                  "", "| Check | Result |", "| --- | --- |"]
+        for name, passed in edit["checks"].items():
+            lines.append(f"| {cell(name.replace('_', ' '))} | {'Pass' if passed else 'Different'} |")
+        lines += ["", edit["scope"]]
+    for part in ("default", "edit"):
+        if (root / part / "preview.png").is_file():
+            lines += ["", f"![{part} candidate]({prefix}{part}/preview.png)"]
+        for name in ("model.py", "model.sc", "snapshot.json", "comparison.json", "surface.json", "reproduction.json"):
+            if (root / part / name).is_file():
+                lines.append(f"- [{part}/{name}]({prefix}{part}/{name})")
+    if (root / "default/model.py").is_file():
+        source = (root / "default/model.py").read_text(encoding="utf-8")
+        lines += ["", "### Parametric Forge source", "", "~~~python", source.rstrip(), "~~~", ""]
+    return lines
