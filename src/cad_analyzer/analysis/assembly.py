@@ -13,21 +13,6 @@ IDENTITY = [[float(i == j) for j in range(4)] for i in range(4)]
 MAX_PATHS = 100_000
 
 
-def native_matrix(columns):
-    if (not isinstance(columns, list) or len(columns) != 4 or
-            any(not isinstance(c, list) or len(c) != 4 for c in columns) or
-            any(type(v) not in (int, float) or not math.isfinite(v) for c in columns for v in c)):
-        raise ValueError("Invalid native placement matrix")
-    rows = [list(row) for row in zip(*columns)]
-    if any(abs(a - b) > 1e-8 for a, b in zip(rows[3], [0, 0, 0, 1])):
-        raise ValueError("Expected affine native placement matrix")
-    return rows
-
-
-def multiply(a, b):
-    return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
-
-
 def inventory(snapshot):
     nodes = indexed(snapshot["components"], "id")
     if 0 not in nodes or nodes[0]["parent"] is not None:
@@ -87,3 +72,18 @@ def inventory(snapshot):
     return {"schema": "assembly/0.1", "definitions": definitions, "placements": list(placements.values()),
             "world_paths": paths, "matrix_convention": "row-major, column vectors, translation in last column",
             "evidence": [snapshot["coverage"]["components_evidence"]]}
+
+
+def native_matrix(columns):
+    if (not isinstance(columns, list) or len(columns) != 4 or
+            any(not isinstance(c, list) or len(c) != 4 for c in columns) or
+            any(type(v) not in (int, float) or not math.isfinite(v) for c in columns for v in c)):
+        raise ValueError("Invalid native placement matrix")
+    rows = [list(row) for row in zip(*columns)]
+    if any(abs(a - b) > 1e-8 for a, b in zip(rows[3], [0, 0, 0, 1])):
+        raise ValueError("Expected affine native placement matrix")
+    return rows
+
+
+def multiply(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
