@@ -7,6 +7,13 @@ from urllib.request import urlopen
 
 
 CASES = {
+    "middle-coupler-current": (
+        "brainboxemb/2026-011-03.cad.solidcraft-model-dev",
+        "989844e4085b0f1e0436e4b80b9b328320712a2a",
+        "models/middle-coupler/revisions/001-baseline.sc",
+        "98d8b9768b8e27d8d4b4670709321a0dfa147a7ad61e5055c25eb2c657de4907",
+        54,
+    ),
     "wall-hook": (
         "brainboxemb/2026-011-03.cad.solidcraft-model-dev",
         "97260d996514e87284e37c6af18899ad584b75a7",
@@ -75,6 +82,8 @@ def _check(name, folder, case):
         assert not groups
     elif name == "center-coupler":
         assert sum(g["kind"] == "CylinderFeature" and len(g["members"]) == 2 for g in groups) >= 3, result
+    elif name == "middle-coupler-current":
+        assert len(groups) == 6 and all(g["kind"] == "CylinderFeature" for g in groups)
     else:
         for kind in ("CylinderFeature", "ConeFeature"):
             assert any(g["kind"] == kind and len(g["members"]) == 24 for g in groups), result
@@ -92,6 +101,9 @@ def _check(name, folder, case):
     assert surface["candidate_export"]["source_sha256"] == reproduction["candidate_sha256"]
     assert all(surface[key]["over_tolerance"] == 0 for key in
                ("source_to_candidate", "candidate_to_source"))
+    if name == "middle-coupler-current":
+        from check_parametric import qualify
+        qualify(source, snapshot, folder)
     print("RECOGNITION_CASE", name, json.dumps({
         "groups": [{"kind": g["kind"], "members": len(g["members"]),
                     "runs": g["regular_runs"]} for g in groups],
