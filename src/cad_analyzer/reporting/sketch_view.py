@@ -4,6 +4,21 @@ from math import isfinite
 from pathlib import Path
 
 
+def write_sketches(snapshot, out: Path):
+    result = {}
+    for item in snapshot["sketches"]:
+        detail = item["detail"]
+        if detail is None:
+            continue
+        svg, note = sketch_svg(detail)
+        name = f"sketch-{int(item['summary']['id'])}.svg"
+        if svg is not None:
+            (out / "sketches").mkdir(exist_ok=True)
+            (out / "sketches" / name).write_text(svg, encoding="utf-8")
+        result[item["summary"]["id"]] = (f"sketches/{name}" if svg else None, note)
+    return result
+
+
 def pair(value):
     return isinstance(value, list) and len(value) == 2 and all(
         type(x) in (int, float) and isfinite(x) for x in value)
@@ -93,18 +108,3 @@ def sketch_svg(detail):
                   f'<text x="150" y="522" font-size="13">Visible extent: {x1-x0:.6g} × {y1-y0:.6g} mm (captured geometry)</text>',
                   '</g></svg>'])
     return "\n".join(parts)+"\n", note
-
-
-def write_sketches(snapshot, out: Path):
-    result = {}
-    for item in snapshot["sketches"]:
-        detail = item["detail"]
-        if detail is None:
-            continue
-        svg, note = sketch_svg(detail)
-        name = f"sketch-{int(item['summary']['id'])}.svg"
-        if svg is not None:
-            (out / "sketches").mkdir(exist_ok=True)
-            (out / "sketches" / name).write_text(svg, encoding="utf-8")
-        result[item["summary"]["id"]] = (f"sketches/{name}" if svg else None, note)
-    return result
