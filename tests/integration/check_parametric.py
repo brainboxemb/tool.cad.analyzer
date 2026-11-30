@@ -29,7 +29,12 @@ def qualify(source, folder):
     assert all(t["status"] == "pass" for t in result["edit_trials"]), result["edit_trials"]
     assert abs(result["proposal"]["default_mm"] - 3.4) < 1e-8
     assert result["baseline_fields"] == 66 and result["candidate_fields"] == 30
-    assert result["baseline_lines"] - result["candidate_lines"] >= 230
+    assert result["baseline_lines"] - result["candidate_lines"] >= 265
+    mirror, = result["mirrored_profiles"]
+    assert mirror["sketch_ids"] == [5, 7, 9, 11]
+    assert mirror["extrude_ids"] == [6, 8, 10, 12]
+    assert mirror["sign_transforms"] == [[1,1], [1,-1], [-1,1], [-1,-1]]
+    assert mirror["maximum_match_residual_mm"] <= 1e-10
     series, = result["profile_series"]
     assert series["count"] == 16
     assert series["sketch_ids"] == list(range(25, 56, 2))
@@ -49,6 +54,7 @@ def qualify(source, folder):
     assert "Parametric review candidate" in text
     assert "Controlled diameter edit" in text
     assert "Progressive profile compaction" in text
+    assert "Mirrored profile reuse" in text
     assert "cut_15_18_diameter" in text
     assert "parametric/default/model.py" in text
     assert "parametric/edit/model.sc" in text

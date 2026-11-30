@@ -37,6 +37,16 @@ class ConverterTests(unittest.TestCase):
                                "base":[3,2,1],"axis":[1,0,0]}, [("Radius","p2"),("Height","p3")])],
                     "parameters":[{"name":"p1","value":4},{"name":"p2","value":1},{"name":"p3","value":5}]}
         source, mapping = translate(snapshot)
+        root_snapshot = {**snapshot, "components": [{
+            "id": 0, "sketches": ["Sketch"], "features": ["ExtrudeFeature", "CylinderFeature"],
+            "children": [],
+        }]}
+        for entry in root_snapshot["features"]:
+            entry["detail"]["definition"].pop("component")
+        self.assertEqual(translate(root_snapshot), (source, mapping))
+        root_snapshot["components"].append({"id": 1, "features": ["CylinderFeature"], "children": []})
+        with self.assertRaisesRegex(Unsupported, "ambiguous feature component"):
+            translate(root_snapshot)
         ast.parse(source)
         self.assertIn("axis=Axis.X).at(3, 2, 1, anchor=Anchor.LEFT)", source)
         self.assertEqual(mapping["mapped_feature_ids"], [1,2,3])

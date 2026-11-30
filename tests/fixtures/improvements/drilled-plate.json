@@ -1,0 +1,139 @@
+[
+  {
+    "revision": "001-design",
+    "commands": [
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "name": "Blank outline"
+        }
+      },
+      {
+        "command": "sketch.rectangle.two_point",
+        "params": {
+          "p0": [
+            -30,
+            -20
+          ],
+          "p1": [
+            30,
+            20
+          ]
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Blank outline",
+          "distance": 4,
+          "operation": "new",
+          "name": "Blank thickness",
+          "body_name": "Blank"
+        }
+      },
+      {
+        "command": "parameters.add",
+        "params": {
+          "name": "bore",
+          "expression": "5.2 mm",
+          "unit": "mm"
+        }
+      },
+      {
+        "command": "solid.cylinder",
+        "params": {
+          "base": [
+            -18,
+            0,
+            -0.5
+          ],
+          "axis": "Z",
+          "diameter": "bore",
+          "height": 5,
+          "operation": "cut",
+          "participants": [
+            "Blank"
+          ],
+          "name": "Drill at -18"
+        }
+      },
+      {
+        "command": "solid.cylinder",
+        "params": {
+          "base": [
+            0,
+            0,
+            -0.5
+          ],
+          "axis": "Z",
+          "diameter": "bore",
+          "height": 5,
+          "operation": "cut",
+          "participants": [
+            "Blank"
+          ],
+          "name": "Drill at 0"
+        }
+      },
+      {
+        "command": "solid.cylinder",
+        "params": {
+          "base": [
+            18,
+            0,
+            -0.5
+          ],
+          "axis": "Z",
+          "diameter": "bore",
+          "height": 5,
+          "operation": "cut",
+          "participants": [
+            "Blank"
+          ],
+          "name": "Drill at 18"
+        }
+      },
+      {
+        "command": "solid.cylinder",
+        "params": {
+          "base": [
+            -10,
+            -12,
+            -0.5
+          ],
+          "axis": "Z",
+          "diameter": 3,
+          "height": 5,
+          "operation": "cut",
+          "participants": [
+            "Blank"
+          ],
+          "name": "Independent clearance -10"
+        }
+      },
+      {
+        "command": "solid.cylinder",
+        "params": {
+          "base": [
+            10,
+            -12,
+            -0.5
+          ],
+          "axis": "Z",
+          "diameter": 3,
+          "height": 5,
+          "operation": "cut",
+          "participants": [
+            "Blank"
+          ],
+          "name": "Independent clearance 10"
+        }
+      }
+    ]
+  }
+]

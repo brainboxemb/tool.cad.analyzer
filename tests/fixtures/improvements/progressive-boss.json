@@ -1,0 +1,326 @@
+[
+  {
+    "revision": "001-design",
+    "commands": [
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "name": "Blank outline"
+        }
+      },
+      {
+        "command": "sketch.rectangle.two_point",
+        "params": {
+          "p0": [
+            -30,
+            -20
+          ],
+          "p1": [
+            30,
+            20
+          ]
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Blank outline",
+          "distance": 4,
+          "operation": "new",
+          "name": "Blank thickness",
+          "body_name": "Blank"
+        }
+      },
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "offset": 3.9,
+          "name": "Layer 1"
+        }
+      },
+      {
+        "command": "sketch.arc.center_point",
+        "params": {
+          "center": [
+            1,
+            2
+          ],
+          "start": [
+            4,
+            2
+          ],
+          "end": [
+            -2,
+            2
+          ],
+          "clockwise": false
+        }
+      },
+      {
+        "command": "sketch.line",
+        "params": {
+          "points": [
+            [
+              -2,
+              2
+            ],
+            [
+              4,
+              2
+            ]
+          ]
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Layer 1",
+          "distance": 0.35,
+          "operation": "join",
+          "targets": [
+            "Blank"
+          ],
+          "name": "Layer 1 extrusion"
+        }
+      },
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "offset": 4.2,
+          "name": "Layer 2"
+        }
+      },
+      {
+        "command": "sketch.arc.center_point",
+        "params": {
+          "center": [
+            1,
+            2
+          ],
+          "start": [
+            3.75,
+            2
+          ],
+          "end": [
+            -1.75,
+            2
+          ],
+          "clockwise": false
+        }
+      },
+      {
+        "command": "sketch.line",
+        "params": {
+          "points": [
+            [
+              -1.75,
+              2
+            ],
+            [
+              3.75,
+              2
+            ]
+          ]
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Layer 2",
+          "distance": 0.35,
+          "operation": "join",
+          "targets": [
+            "Blank"
+          ],
+          "name": "Layer 2 extrusion"
+        }
+      },
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "offset": 4.5,
+          "name": "Layer 3"
+        }
+      },
+      {
+        "command": "sketch.arc.center_point",
+        "params": {
+          "center": [
+            1,
+            2
+          ],
+          "start": [
+            3.5,
+            2
+          ],
+          "end": [
+            -1.5,
+            2
+          ],
+          "clockwise": false
+        }
+      },
+      {
+        "command": "sketch.line",
+        "params": {
+          "points": [
+            [
+              -1.5,
+              2
+            ],
+            [
+              3.5,
+              2
+            ]
+          ]
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Layer 3",
+          "distance": 0.35,
+          "operation": "join",
+          "targets": [
+            "Blank"
+          ],
+          "name": "Layer 3 extrusion"
+        }
+      },
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "offset": 4.8,
+          "name": "Layer 4"
+        }
+      },
+      {
+        "command": "sketch.arc.center_point",
+        "params": {
+          "center": [
+            1,
+            2
+          ],
+          "start": [
+            3.25,
+            2
+          ],
+          "end": [
+            -1.25,
+            2
+          ],
+          "clockwise": false
+        }
+      },
+      {
+        "command": "sketch.line",
+        "params": {
+          "points": [
+            [
+              -1.25,
+              2
+            ],
+            [
+              3.25,
+              2
+            ]
+          ]
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Layer 4",
+          "distance": 0.35,
+          "operation": "join",
+          "targets": [
+            "Blank"
+          ],
+          "name": "Layer 4 extrusion"
+        }
+      },
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "offset": 5.1,
+          "name": "Layer 5"
+        }
+      },
+      {
+        "command": "sketch.arc.center_point",
+        "params": {
+          "center": [
+            1,
+            2
+          ],
+          "start": [
+            3,
+            2
+          ],
+          "end": [
+            -1,
+            2
+          ],
+          "clockwise": false
+        }
+      },
+      {
+        "command": "sketch.line",
+        "params": {
+          "points": [
+            [
+              -1,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ]
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Layer 5",
+          "distance": 0.35,
+          "operation": "join",
+          "targets": [
+            "Blank"
+          ],
+          "name": "Layer 5 extrusion"
+        }
+      }
+    ]
+  }
+]

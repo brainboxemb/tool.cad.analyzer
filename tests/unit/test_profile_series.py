@@ -4,7 +4,7 @@ import math
 import unittest
 
 from cad_analyzer.reproduction.converter import translate
-from cad_analyzer.reproduction.profile_series import compact_profiles
+from cad_analyzer.reproduction.profile_series import compact_profiles, compact_mirrors
 
 
 class ProfileSeriesTests(unittest.TestCase):
@@ -61,6 +61,46 @@ class ProfileSeriesTests(unittest.TestCase):
         candidate, evidence = compact_profiles(source, snapshot, mapping)
         self.assertEqual(len(evidence), 1)
         self.assertIn("('alpha', 'beta', 'gamma', 'delta')[slice_index]", candidate)
+
+
+class MirroredProfileTests(unittest.TestCase):
+    def test_reflections_reuse_seed_with_original_offsets_and_distances(self):
+        for through in (True, False):
+            with self.subTest(through=through):
+                snapshot = _mirrored_snapshot(through=through)
+                source, mapping = translate(snapshot)
+                candidate, evidence = compact_mirrors(source, snapshot, mapping)
+                ast.parse(candidate)
+                run, = evidence
+                self.assertEqual(run["sign_transforms"], [[1,1], [1,-1], [-1,1], [-1,-1]])
+                self.assertEqual(run["sketch_ids"], [3,5,7,9])
+                self.assertLessEqual(run["maximum_match_residual_mm"], 1e-10)
+                self.assertIn("for mirror_index, (sx, sy, offset, distance)", candidate)
+                self.assertIn("self.f3_offset, self.f4_distance", candidate)
+                self.assertIn("self.f9_offset, self.f10_distance", candidate)
+                self.assertIn("profile.arc_through_to" if through else "clockwise=sx != sy", candidate)
+                self.assertLess(len(candidate.splitlines()), len(source.splitlines()))
+
+    def test_nonmatching_center_or_unrelated_offset_prevents_complete_family(self):
+        snapshot = _mirrored_snapshot()
+        for row in snapshot["sketches"][2]["detail"]["curves"]:
+            for key in ("start_at", "end_at", "center_at"):
+                if key in row:
+                    row[key][0] += 0.125
+        snapshot["sketches"][2]["detail"]["points"][0]["at"][0] += 0.125
+        source, mapping = translate(snapshot)
+        self.assertEqual(compact_mirrors(source, snapshot, mapping), (source, []))
+
+    def test_ambiguous_axis_symmetry_is_not_inferred(self):
+        snapshot = _mirrored_snapshot(center_x=0.0)
+        source, mapping = translate(snapshot)
+        self.assertEqual(compact_mirrors(source, snapshot, mapping), (source, []))
+
+    def test_reused_sketch_handle_prevents_rewrite(self):
+        snapshot = _mirrored_snapshot()
+        source, mapping = translate(snapshot)
+        source = source.replace("        return body", "        x = s3\n        return body")
+        self.assertEqual(compact_mirrors(source, snapshot, mapping), (source, []))
 
 
 def _snapshot(radii=(1.0, 1.1, 1.2, 1.3)):
@@ -128,4 +168,26 @@ def _snapshot(radii=(1.0, 1.1, 1.2, 1.3)):
                 "participants": ["body"]}, [("Distance", distance_param)], f"join {index+1}")
         parameter(offset_param, offset)
         parameter(distance_param, 0.3)
+    return snapshot
+
+
+def _mirrored_snapshot(through=True, center_x=2.0):
+    snapshot = _snapshot(radii=(1.0, 1.0, 1.0, 1.0))
+    for index, (sx, sy) in enumerate(((1,1), (1,-1), (-1,1), (-1,-1))):
+        detail = snapshot["sketches"][index+1]["detail"]
+        def transform(point):
+            return [sx * (point[0] + center_x), sy * (point[1] + 3.0)]
+        for row in detail["curves"]:
+            for key in ("start_at", "end_at", "center_at"):
+                if key in row:
+                    row[key] = transform(row[key])
+            if row["type"] == "arc" and sx != sy:
+                row["start_at"], row["end_at"] = row["end_at"], row["start_at"]
+        if through:
+            detail["points"][0]["at"] = transform(detail["points"][0]["at"])
+        else:
+            detail["points"] = []
+            detail["constraints"] = []
+        detail["world_plane"]["origin"] = [0,0,0.9]
+        next(p for p in snapshot["parameters"] if p["name"] == f"offset_{3+2*index}")["value"] = 0.9
     return snapshot

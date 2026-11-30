@@ -1,4 +1,4 @@
-"""Compact measured progressive sketch/extrude series without changing history.
+"""Compact measured progressive and mirrored sketch/extrude series.
 
 Only trusted output from the deterministic converter is rewritten. Native
 topology, operation, target, frame and measured scalar provenance constrain
@@ -9,6 +9,7 @@ from math import isfinite
 import re
 
 from .profiles import emit, regions
+from ..model import feature_component
 
 FIT_TOLERANCE_MM = 1e-10
 MIN_SECTIONS = 3
@@ -16,32 +17,7 @@ MIN_SECTIONS = 3
 
 def compact_profiles(source: str, snapshot: dict, mapping: dict) -> tuple[str, list]:
     """Return a separate compact candidate and evidence of accepted series."""
-    if (snapshot.get("schema") != "snapshot/0.1"
-            or snapshot["document"]["units"] != "mm"
-            or snapshot["document"]["marker"] != len(snapshot["features"])):
-        return source, []
-    history = snapshot["features"]
-    sketches = {entry["detail"]["id"]: entry for entry in snapshot["sketches"]
-                if entry.get("detail")}
-    fields = {row["field"]: row for row in mapping["scalar_fields"]}
-    runs = []
-    current = []
-    index = 0
-    while index + 1 < len(history):
-        section = _section(history[index:index + 2], sketches, fields)
-        if section is None:
-            if current:
-                runs.append(current)
-                current = []
-            index += 1
-            continue
-        if current and section["signature"] != current[-1]["signature"]:
-            runs.append(current)
-            current = []
-        current.append(section)
-        index += 2
-    if current:
-        runs.append(current)
+    runs = _runs(snapshot, mapping, lambda section: section["signature"])
 
     evidence = []
     for run in runs:
@@ -83,7 +59,92 @@ def compact_profiles(source: str, snapshot: dict, mapping: dict) -> tuple[str, l
     return source, evidence
 
 
-def _section(entries, sketches, fields):
+def compact_mirrors(source: str, snapshot: dict, mapping: dict) -> tuple[str, list]:
+    """Reuse a measured seed for distinct origin-axis reflections."""
+    evidence = []
+    runs = _runs(snapshot, mapping, lambda section: (
+        section["signature"][:-1], section["values"][0]
+    ))
+    for run in runs:
+        if len(run) < MIN_SECTIONS or len(run) > 4:
+            continue
+        seed = run[0]["region"]
+        transforms = [(1, 1)]
+        residual = 0.0
+        # Reject ambiguous seed symmetry, even if a particular member matches.
+        if any(_match_residual(seed, seed, sx, sy) is not None
+               for sx, sy in ((-1, 1), (1, -1), (-1, -1))):
+            continue
+        for section in run[1:]:
+            matches = []
+            for sx, sy in ((-1, 1), (1, -1), (-1, -1)):
+                error = _match_residual(seed, section["region"], sx, sy)
+                if error is not None:
+                    matches.append(((sx, sy), error))
+            if len(matches) != 1 or matches[0][0] in transforms:
+                break
+            signs, error = matches[0]
+            transforms.append(signs)
+            residual = max(residual, error)
+        if len(transforms) != len(run):
+            continue
+        candidate = _rewrite_mirrors(source, run, transforms)
+        if candidate is None:
+            continue
+        evidence.append({
+            "sketch_ids": [section["sketch_id"] for section in run],
+            "extrude_ids": [section["extrude_id"] for section in run],
+            "count": len(run),
+            "plane": run[0]["plane"],
+            "operation": run[0]["operation"],
+            "target": run[0]["target"],
+            "offset_mm": run[0]["values"][0],
+            "distance_mm": run[0]["distance"],
+            "sign_transforms": [list(signs) for signs in transforms],
+            "maximum_match_residual_mm": residual,
+            "match_tolerance_mm": FIT_TOLERANCE_MM,
+            "source_lines_before": len(source.splitlines()),
+            "source_lines_after": len(candidate.splitlines()),
+            "status": "unverified_candidate",
+            "scope": "Measured reflection; default geometry only, not recovered design intent",
+        })
+        source = candidate
+    return source, evidence
+
+
+def _runs(snapshot, mapping, key):
+    """Discover consecutive supported sections with the requested common key."""
+    if (snapshot.get("schema") != "snapshot/0.1"
+            or snapshot["document"]["units"] != "mm"
+            or snapshot["document"]["marker"] != len(snapshot["features"])):
+        return []
+    history = snapshot["features"]
+    sketches = {entry["detail"]["id"]: entry for entry in snapshot["sketches"]
+                if entry.get("detail")}
+    fields = {row["field"]: row for row in mapping["scalar_fields"]}
+    runs = []
+    current = []
+    index = 0
+    while index + 1 < len(history):
+        section = _section(history[index:index + 2], sketches, fields, snapshot.get("components", []))
+        if section is None:
+            if current:
+                runs.append(current)
+                current = []
+            index += 1
+            continue
+        if current and key(section) != key(current[-1]):
+            runs.append(current)
+            current = []
+        current.append(section)
+        index += 2
+    if current:
+        runs.append(current)
+
+    return runs
+
+
+def _section(entries, sketches, fields, components):
     """Describe only a supported consecutive, single-region sketch and join/cut."""
     sketch, extrude = (entry.get("detail", {}) for entry in entries)
     if (sketch.get("type_name") != "Sketch"
@@ -95,13 +156,14 @@ def _section(entries, sketches, fields):
     try:
         sid, eid = sketch["id"], extrude["id"]
         sd, ed = sketch["definition"], extrude["definition"]
+        owner = feature_component(extrude, components)
         target = ed.get("targets", ed.get("participants", [ed.get("body")]))
         extent = ed["extent"]
         if (ed["sketch"] != sid or ed["profiles"] != {"type": "all"}
                 or ed["operation"] not in ("join", "cut")
                 or not isinstance(target, list) or len(target) != 1
                 or target[0] in (None, "*")
-                or sd["component"] != ed["component"]
+                or feature_component(sketch, components) != owner
                 or extent.get("direction") != "positive" or extent.get("through_all")):
             return None
         plane = sd["plane"]
@@ -159,15 +221,105 @@ def _section(entries, sketches, fields):
             f"        body = body {op} {variable}.extrude(self.f{eid}_distance, sym=False)",
         ]
         return {
-            "signature": (name, ed["component"], target, ed["operation"], extent,
+            "signature": (name, owner, target, ed["operation"], extent,
                           distance, topology),
             "sketch_id": sid, "extrude_id": eid, "name": sketch["name"],
             "plane": name, "operation": ed["operation"], "target": target[0],
-            "distance": distance, "topology": topology, "values": values,
+            "distance": distance, "topology": topology, "values": values, "region": profile,
             "fields": [offset_field, distance_field], "block": "\n".join(block) + "\n",
         }
     except (ValueError, KeyError, TypeError, IndexError, OverflowError):
         return None
+
+
+def _match_residual(seed, target, sx, sy):
+    """Match complete transformed curves under cyclic or reversed traversal."""
+    def transformed(point):
+        return (sx * point[0], sy * point[1])
+
+    expected = []
+    current = seed[0]
+    for segment in seed[1]:
+        kind, end, *extra = segment
+        points = [transformed(current), transformed(end)]
+        flag = None
+        if extra:
+            points.append(transformed(extra[0]))
+        if kind == "arc":
+            flag = extra[1] ^ (sx * sy < 0)
+        expected.append((kind, points, flag))
+        current = end
+    actual = []
+    current = target[0]
+    for segment in target[1]:
+        kind, end, *extra = segment
+        points = [current, end]
+        if extra:
+            points.append(extra[0])
+        actual.append((kind, points, extra[1] if kind == "arc" else None))
+        current = end
+    if len(expected) != len(actual):
+        return None
+    reverse = [(kind, [points[1], points[0], *points[2:]],
+                not flag if kind == "arc" else None)
+               for kind, points, flag in reversed(expected)]
+    for traversal in (expected, reverse):
+        for index in range(len(traversal)):
+            rotated = traversal[index:] + traversal[:index]
+            if any(a[0] != b[0] or a[2] != b[2] or len(a[1]) != len(b[1])
+                   for a, b in zip(rotated, actual)):
+                continue
+            residual = max(abs(x - y) for a, b in zip(rotated, actual)
+                           for p, q in zip(a[1], b[1]) for x, y in zip(p, q))
+            if residual <= FIT_TOLERANCE_MM:
+                return residual
+    return None
+
+
+def _rewrite_mirrors(source, run, transforms):
+    old = "".join(section["block"] for section in run)
+    if source.count(old) != 1:
+        return None
+    remaining = source.replace(old, "", 1)
+    if any(re.search(r"\bs" + str(section["sketch_id"]) + r"\b", remaining)
+           for section in run):
+        return None
+    first = run[0]
+    names = _name_expression([section["name"] for section in run]).replace(
+        "slice_index", "mirror_index"
+    )
+    op = "+" if first["operation"] == "join" else "-"
+    start, segments = first["region"]
+
+    def point(p):
+        return f"(sx * {p[0]!r}, sy * {p[1]!r})"
+
+    lines = [
+        f"        # Native features {first['sketch_id']}–{run[-1]['extrude_id']}: measured mirrored profiles",
+        "        for mirror_index, (sx, sy, offset, distance) in enumerate((",
+    ]
+    for section, (sx, sy) in zip(run, transforms):
+        offset, distance = (field["field"] for field in section["fields"])
+        lines.append(f"            ({sx}, {sy}, self.{offset}, self.{distance}),")
+    lines.extend([
+        "        )):",
+        f"            with Sketch(name={names}, plane={first['plane']!r}, offset=offset) as section:",
+        f"                profile = section.profile(start={point(start)})",
+    ])
+    for kind, end, *extra in segments:
+        if kind == "line":
+            lines.append(f"                profile.line_to({point(end)})")
+        elif kind == "through":
+            lines.append(f"                profile.arc_through_to({point(end)}, through={point(extra[0])})")
+        else:
+            clockwise = "sx == sy" if extra[1] else "sx != sy"
+            lines.append(f"                profile.arc_center_to({point(end)}, center={point(extra[0])}, clockwise={clockwise})")
+    lines.extend(["                profile.close()",
+                  f"            body = body {op} section.extrude(distance, sym=False)"])
+    if len(lines) >= len(old.splitlines()):
+        return None
+    return source.replace(old, "\n".join(lines) + "\n", 1)
+
 
 
 def _fit(rows):

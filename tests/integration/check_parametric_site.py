@@ -21,6 +21,7 @@ def main():
     assert "Parametric review candidate" in detail
     assert "Controlled diameter edit" in detail
     assert "Progressive profile compaction" in detail
+    assert "Mirrored profile reuse" in detail
     assert "slice_index" in detail
     assert "cut_15_18_diameter" in detail
     with ZipFile(data / "analysis.zip") as archive:
