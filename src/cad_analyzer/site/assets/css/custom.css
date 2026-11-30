@@ -1,3 +1,124 @@
+/* Visual baseline: meta.cad.solidcraft/docs/hugo-pages-styling.md.
+ * Match the CAD/Forge palette, not the model-specific layout.
+ * The analyzer's report, context and construction gallery remain local.
+ */
+:root {
+  --cad-ink: #182235;
+  --cad-muted: #526279;
+  --cad-line: #dbe3ef;
+  --cad-line-strong: #c4cfdd;
+  --cad-accent: #195eb8;
+  --cad-accent-strong: #0f4f96;
+  --cad-card: #fff;
+  --cad-canvas: #f6f8fb;
+  --cad-soft: #eef5ff;
+  --cad-soft-2: #f6f9fd;
+  --cad-font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --cad-font-mono: Consolas, "Courier New", monospace;
+}
+.dark {
+  --cad-ink: #e2e8f0;
+  --cad-muted: #a4afc0;
+  --cad-line: #29384d;
+  --cad-line-strong: #45566d;
+  --cad-accent: #93c5fd;
+  --cad-accent-strong: #bfdbfe;
+  --cad-card: #101827;
+  --cad-canvas: #0c1420;
+  --cad-soft: #192d47;
+  --cad-soft-2: #162133;
+}
+html, body, button, input, select, textarea, summary { font-family: var(--cad-font-sans) !important; }
+code, pre, kbd, samp { font-family: var(--cad-font-mono) !important; }
+html:not(.dark) body, html.dark body { background: var(--cad-canvas); }
+.hextra-nav-container { border-bottom: 1px solid var(--cad-line); }
+.hextra-nav-container-blur {
+  background: var(--cad-card) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.hextra-max-navbar-width {
+  width: min(80rem, calc(100% - 2rem)) !important;
+  max-width: 80rem !important;
+  padding-inline: 0 !important;
+  line-height: 1.52;
+}
+html:not(.dark) .hextra-max-navbar-width > a:first-of-type {
+  color: #17375e !important;
+  font-size: 1.19rem;
+  font-weight: 800;
+}
+html:not(.dark) .hextra-max-navbar-width > a:not(:first-of-type) {
+  color: #34445a !important;
+  font-weight: 600;
+}
+.hextra-max-navbar-width > a:not(:first-of-type):hover { color: var(--cad-accent) !important; }
+@media (max-width: 640px) {
+  .hextra-max-navbar-width { width: calc(100% - 1.5rem) !important; }
+}
+
+
+/* Analyzer reading surfaces: keep Hextra navigation, Markdown and code highlighting. */
+.content {
+  color: var(--cad-ink);
+  font-size: 1rem;
+  line-height: 1.56;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.content :is(h1, h2, h3, h4), main#content > h1 {
+  color: var(--cad-ink);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+.content h2 { font-size: 1.45rem; }
+.content h3 { font-size: 1.15rem; }
+.content a { color: var(--cad-accent); text-underline-offset: 3px; }
+.content a:hover { color: var(--cad-accent-strong); }
+.content table {
+  max-width: 100%;
+  background: var(--cad-card);
+  border: 1px solid var(--cad-line);
+  border-radius: 8px;
+  font-size: .9rem;
+  overflow-x: auto;
+}
+.content th {
+  background: var(--cad-soft-2);
+  color: var(--cad-ink);
+  font-weight: 600;
+}
+.content :is(th, td) {
+  border-color: var(--cad-line);
+  padding: .45rem .65rem;
+  vertical-align: top;
+}
+.content tr:nth-child(even) { background: var(--cad-soft-2); }
+.content :is(blockquote, details) {
+  background: var(--cad-card);
+  border: 1px solid var(--cad-line);
+  border-radius: 8px;
+  padding: .7rem .9rem;
+}
+.content summary { cursor: pointer; }
+.content pre { font-size: .85rem; line-height: 1.5; border-radius: 8px; max-width: 100%; overflow: auto; }
+.content :not(pre) > code { font-size: .9em; }
+.content img { max-width: 100%; height: auto; }
+.content img[alt^="Native SolidCraft preview"], .content img[alt^="Step "] {
+  border: 1px solid var(--cad-line);
+  border-radius: 8px;
+}
+.hextra-toc { color: var(--cad-muted); }
+:is(a, button, summary, input, select):focus-visible {
+  outline: 2px solid var(--cad-accent);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .content { font-size: .96rem; }
+  .content :is(th, td) { padding: .35rem .45rem; }
+}
+
 /* Keep the section index close to the report; avoid a nested scrollbar at the far edge. */
 .hextra-toc {
   width: 13rem;
