@@ -13,7 +13,7 @@ from .adapters.solidcraft_previews import preview as preview, preview_steps
 from .pages.site import initialize_site, write_revision, write_catalog
 from .pages.site import page as page, label as label
 from .pages.timeline import markdown as step_markdown
-from .downloads import package_analysis
+from .reporting.downloads import package_analysis
 
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 REVISION = re.compile(r"([0-9]{3})-[a-z0-9]+(?:-[a-z0-9]+)*")
