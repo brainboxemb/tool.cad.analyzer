@@ -18,21 +18,24 @@ Support explicit ordered checkpoints first; a revision can add, remove, reorder,
 
 Initial rules investigate repeated cuts / regular holes, repeated dimensions, sketch constraints and feature errors. A geometric pattern is not automatically a valid native feature pattern. Hints must cite the affected entities and explain limitations; no automatic edits. Export machine-readable analysis for an agent translating to Forge; verify any candidate through the existing verification owner.
 
-## Package layout (proposed)
+## Package layout
 
-- src/cad_analyzer/adapters/solidcraft: engine access and normalization boundary.
-- src/cad_analyzer/model: versioned snapshot and report contracts.
-- src/cad_analyzer/analysis: structural analysis and revision comparison.
-- src/cad_analyzer/rules: independent evidence-based hints.
-- src/cad_analyzer/reporting: deterministic JSON and Markdown.
-- src/cad_analyzer/cli: thin entry point.
-- tests/unit, tests/functional, tests/integration, tests/fixtures: separate test code and evidence/expectations; document each scenario.
+- `src/cad_analyzer/adapters/`: engine access, normalization and native image capture.
+- `src/cad_analyzer/model.py`: snapshot utilities.
+- `src/cad_analyzer/analysis/`: comparison, assembly inventory, patterns, recognition and rules; no presentation or engine execution.
+- `src/cad_analyzer/reporting/`: evidence files, construction guide, context, SVG sketches, Markdown and portable archives.
+- `src/cad_analyzer/pages/`: Hugo source presentation and timeline Markdown.
+- `src/cad_analyzer/site/`: packaged Hugo configuration, layouts and CSS.
+- `src/cad_analyzer/project.py`: saved-design orchestration.
+- `src/cad_analyzer/cli.py`: command-line entry point.
+- `modules/ci/`: repository-only acceptance and runtime setup; excluded from the wheel.
+- `tests/unit/`, `tests/integration/`, `tests/fixtures/`: offline tests, native acceptance, evidence and expectations.
 
-Start small; introduce modules as needed rather than empty layers. No dedicated runtime image, database, GUI or additional MCP server in the initial scope.
+Existing flat imports remain direct compatibility exports for now, not implementation copies or additional execution layers. New code imports the actual owner. Remove compatibility exports only with coordinated consumer migration.
 
 ## Saved-design projects (phase 1)
 
-The project layer discovers owners under analysis/, captures .sc inputs, compares only explicitly numbered revision folders and renders native previews. It generates Markdown content and downloadable evidence for a shipped Hugo/Hextra shell. It is not a second CAD engine or a generic CAD CI scheduler. The smoke consumer stages independent native fixture outputs and invokes the same project CLI. The CI artifact and separate Pages deployment keep CAD execution independent of publication. Full rebuilds are intentional for initial qualification; incremental caching and external consumer integration follow. Live session observation is phase 2.
+The project layer discovers owners under analysis/, captures .sc inputs, compares only explicitly numbered revision folders and renders native previews. It delegates Markdown content and downloadable evidence to reporting and Pages modules using the shipped Hugo/Hextra shell. It is not a second CAD engine or a generic CAD CI scheduler. The smoke consumer stages independent native fixture outputs and invokes the same project CLI. The CI artifact and separate Pages deployment keep CAD execution independent of publication. Full rebuilds are intentional for initial qualification; incremental caching and external consumer integration follow. Live session observation is phase 2.
 
 ## Public package and simple consumer boundary
 
@@ -56,4 +59,4 @@ An opt-in owner selection generates native images of successive timeline prefixe
 
 Repository CI execution belongs in `modules/ci/`: `native.py` owns native acceptance, `installed.py` runs the isolated wheel gate, `presentation.py` qualifies rendered Pages, and `runtime.py` validates the root `runtime.yml` selection. These modules are not included in the public wheel. Workflow YAML declares runner setup, actions, entrypoints and artifact transfer only. Adapter-supported engine versions remain a compatibility contract; the runtime configuration selects the engine/image and must match it.
 
-Next separate actual public package responsibilities: adapters acquire native evidence, analysis derives facts and candidates, project orchestration selects and processes saved designs, and presentation owns Markdown reports, Hugo source, page links and downloadable evidence. Keep the existing public CLI and consumer imports during the split; do not create an extra facade hierarchy. Move native probe/fixture creation out of the public distribution after reviewing its documented command. Preserve tests, output schemas and routes. Use the shared Python style, not ad hoc ordering. Forge reproduction (#24) follows these boundaries after cleanup.
+The public package separates these responsibilities: adapters acquire native evidence, analysis derives facts and candidates, project orchestration selects and processes saved designs, and presentation owns Markdown reports, Hugo source, page links and downloadable evidence. Keep the existing public CLI and consumer imports during the split; do not create an extra facade hierarchy. Move native probe/fixture creation out of the public distribution after reviewing its documented command. Preserve tests, output schemas and routes. Use the shared Python style, not ad hoc ordering. Forge reproduction (#24) follows these boundaries after cleanup.
