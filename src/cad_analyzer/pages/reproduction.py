@@ -70,6 +70,17 @@ def _render_review(root, prefix):
              f"**Status: {cell(review['status'])}** — {cell(review['stage'])}",
              "", "The independent reproduction above is retained unchanged.",
              "", f"[Review evidence]({prefix}review.json)"]
+    if "selection_policy" in review:
+        lines += ["", "Automatic selection; no manual feature or diameter settings.",
+                  "", f"Policy: {cell(review['selection_policy'])}. "
+                  f"Test increase: {review['test_delta_mm']} mm.",
+                  "", f"Supported families: {len(review['proposals'])}."]
+        if review["proposals"]:
+            lines += ["", "| Family | Diameter (mm) | Trial |", "| --- | ---: | --- |"]
+            for index, proposal in enumerate(review["proposals"]):
+                ids = ", ".join(map(str, proposal["feature_ids"]))
+                lines.append(f"| {ids} | {proposal['default_mm']} | "
+                             f"{'Selected' if index == 0 else 'Not tested'} |")
     if review.get("reason"):
         lines += ["", cell(review["reason"])]
     if "proposal" in review:
