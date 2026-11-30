@@ -67,5 +67,6 @@ jobs:
             build/recognition-cases/*/capture/
             build/recognition-cases/*/report/
             build/recognition-cases/*/reproduction/
+            build/generalization-cases/
             build/recognition-cases/middle-coupler-current/site-source/
             build/parameter-review-site/
