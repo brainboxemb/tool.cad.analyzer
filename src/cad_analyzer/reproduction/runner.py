@@ -1,0 +1,66 @@
+"""Generate, compile and replay a deterministic Forge candidate from one snapshot."""
+from importlib.metadata import version
+from pathlib import Path
+
+from ..adapters.solidcraft import capture, sha256, write_json
+from ..adapters.solidcraft_previews import preview
+from ..adapters.solidcraft_snapshot import load_snapshot
+from .comparison import compare
+from .converter import Unsupported, translate
+
+
+def reproduce(native: Path, snapshot: dict, out: Path, *, cli="solidcraft-cli") -> dict:
+    """Preserve the source and record explicit reproduction status and evidence.
+
+    Forge and the verification library are optional installed dependencies.
+    Only deterministic source emitted by the converter is executed.
+    """
+    digest = snapshot["source"]["sha256"]
+    if sha256(native) != digest:
+        raise ValueError("Reproduction input differs from captured snapshot")
+    out.mkdir(parents=True, exist_ok=False)
+    result = {
+        "schema": "forge-reproduction/1",
+        "source_sha256": digest,
+        "status": "blocked",
+        "stage": "translation",
+        "scope": "Native measurement and history screening, not exact BREP equivalence",
+    }
+    try:
+        source, mapping = translate(snapshot)
+        model = out / "model.py"
+        model.write_text(source, encoding="utf-8")
+        write_json(out / "mapping.json", mapping)
+        result["limitations"] = mapping["limitations"]
+        result["stage"] = "compile"
+        from scpf import run_script
+        from scpf.headless import run_document
+
+        result["forge_version"] = version("scpf")
+        result["verification_version"] = version("brainboxemb-cad-verification-lib")
+        compiled = run_script(model)
+        write_json(out / "compiled.json", compiled)
+        result["stage"] = "replay"
+        rebuilt = out / "model.sc"
+        run_document(compiled, save=rebuilt, results_out=out / "results.json",
+                     replay_log_out=out / "replay-log.json", executable=cli)
+        result["stage"] = "verification"
+        manifest = capture(rebuilt, out / "capture", cli=cli)
+        candidate = load_snapshot(out / "capture")
+        write_json(out / "snapshot.json", candidate)
+        preview(rebuilt, out / "preview.png", cli)
+        comparison = compare(snapshot, candidate)
+        write_json(out / "comparison.json", comparison)
+        result.update(status=comparison["status"], stage="complete",
+                      candidate_sha256=manifest["source_sha256"],
+                      checks_passed=sum(check["pass"] for check in comparison["checks"]),
+                      checks_total=len(comparison["checks"]))
+    except Unsupported as exc:
+        result.update(status="unsupported", reason=str(exc))
+    except Exception as exc:
+        result.update(status="blocked", reason=f"{type(exc).__name__}: {exc}")
+    if sha256(native) != digest:
+        raise RuntimeError("Source changed during Forge reproduction")
+    result["source_unchanged"] = True
+    write_json(out / "reproduction.json", result)
+    return result
