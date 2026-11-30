@@ -36,7 +36,7 @@ The project layer discovers owners under analysis/, captures .sc inputs, compare
 
 ## Public package and simple consumer boundary
 
-The exported cad-analyzer distribution (import cad_analyzer) belongs under cadlib/ with its own packaging and tests, mirroring Forge's public/internal split. Internal qualification and release tools belong under modules/. Do not include internal tools in the public wheel. Qualify the wheel from an isolated consumer, not a source-tree import.
+The exported cad-analyzer distribution (import cad_analyzer) uses the standard root pyproject.toml, src/cad_analyzer/ and tests/ layout. Unlike Forge, this repository primarily owns one Python tool, so a cadlib/ wrapper adds no useful ownership boundary. Internal qualification and release tools belong under modules/ where needed. Do not include internal tools in the public wheel. Qualify the wheel from an isolated consumer, not a source-tree import.
 
 The copy-ready external project is owned by template.cad.analysis-project. It uses saved model.sc or numbered revisions/*.sc, optional analysis.yml enabled flags, the pinned analyzer dependency and offline Hugo/Hextra presentation. The user explicitly chose no SCons and no elaborate incremental build/cache infrastructure. The analyzer provides reusable domain stages but does not schedule generic builds. Do not require per-checkpoint CI configuration.
 

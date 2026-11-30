@@ -141,7 +141,7 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
             prefix = f"../../../data/{owner}/{revision}/"
             links = [f"[Native .sc]({prefix}model.sc)", f"[Capture manifest]({prefix}capture/capture.json)"]
             links.extend(f"[{name}]({prefix}report/{name})" for name in
-                         ("snapshot.json", "assembly.json", "patterns.json", "hints.json", "report.md", "design-context.md"))
+                         ("snapshot.json", "assembly.json", "patterns.json", "recognition.json", "hints.json", "report.md", "design-context.md"))
             for batch in manifest["batches"]:
                 for key in ("requests", "responses"):
                     filename = batch[key]
