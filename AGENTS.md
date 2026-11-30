@@ -11,3 +11,5 @@ Use issues, focused pull requests and the canonical plan. During initial researc
 Prefer focused modules and offline unit tests with separate fixtures and expected results. Use native engine tests for engine-specific behavior; batch compatible queries and avoid repeated runtime startup.
 
 Keep the independently installable, versioned Python package at the repository root (pyproject.toml and src/cad_analyzer/). Keep internal tooling separate under modules/ where needed; no cadlib/ relocation without a concrete ownership need. Keep the smoke consumer dependency-only. External analysis projects use template.cad.analysis-project with a simple manual enabled flag, not SCons or a cache engine. Prioritize analysis correctness and useful evidence-backed modeling hints over infrastructure. Do not duplicate shared CI in this repository.
+
+Use the shared [Hugo Pages styling](https://github.com/brainboxemb/meta.cad.solidcraft/blob/main/docs/hugo-pages-styling.md). The analyzer owns the packaged site shell; preserve analyzer-specific reports and avoid consumer CSS copies.
