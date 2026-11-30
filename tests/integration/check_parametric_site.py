@@ -26,7 +26,8 @@ def main():
                      "default/preview.png", "edit/preview.png"):
             assert "parametric/" + path in detail
             assert archive.read("reproduction/parametric/" + path) == (root / path).read_bytes()
-        for part in ("default", "edit"):
+        for part in ["default", *(t["path"] for t in result["edit_trials"])]:
+            assert archive.read(f"reproduction/parametric/{part}/model.py") == (root / part / "model.py").read_bytes()
             assert (root / part / "model.sc").is_file()
             assert f"parametric/{part}/model.sc" in detail
     print("PARAMETRIC_SITE_VERIFIED", row["sha256"], flush=True)

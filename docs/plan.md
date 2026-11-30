@@ -8,7 +8,8 @@ Initial research, SolidCraft 0.50.0 / runtime v0.3.8. PRs #2–#8 qualified save
 
 ## Priorities
 
-- #32 (first): qualify automatic parameter improvement and the separate default/edited replay using the existing forge_reproduction flag only. Current Middle Coupler features 15/18 and diameter 3.4 to 3.5 mm are expected native test results, not user configuration. Publish proposals and qualified evidence; no_candidate is a valid result. Keep the first trial bounded to one family, then extend to useful multi-family/profile/pattern simplification. Adopt the qualified pin in template and real consumer without extra owner settings.
+- #32: adopt the qualified single-family automatic review in template and real consumer; no extra owner configuration.
+- #36 (next implementation): combine up to four disjoint supported diameter families into one default candidate; replay independent edits from that same default, report all statuses and publish only qualified improvements. Current Middle Coupler fixture expects four families; keep original independent baseline. Profile, depth and pattern simplification follow.
 
 - #22: align analyzer Pages with the shared Hugo/Hextra visual baseline; qualify rendered desktop/mobile light/dark views and propagate the packaged site through the existing template pin.
 

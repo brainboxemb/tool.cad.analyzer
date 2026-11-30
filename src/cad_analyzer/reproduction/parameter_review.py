@@ -8,131 +8,75 @@ from ..adapters.solidcraft import capture, sha256, write_json
 from ..adapters.solidcraft_previews import preview
 from ..adapters.solidcraft_snapshot import load_snapshot
 from .health import warning_inventory
-from .parametric import generate_candidate, propose_sharing
+from .parametric import generate_combined_candidate, propose_sharing
 from .runner import reproduce
+
+
+MAX_FAMILIES = 4
+TEST_DELTA_MM = 0.1
+SELECTION_POLICY = "largest family, smallest diameter, stable feature order; up to four disjoint families"
 
 
 def review_parameters(native: Path, snapshot: dict, recognition: dict,
                       baseline: Path, out: Path, *, cli="solidcraft-cli") -> dict:
-    """Choose one supported improvement automatically from existing evidence.
-
-    Keep native work bounded to one family per checkpoint. Prefer the largest
-    reduction in independent fields, then the smallest diameter, then IDs.
-    A fixed +0.1 mm probe qualifies only that edit, not a design requirement.
-    """
+    """Automatically combine supported families and independently qualify their edits."""
     digest = snapshot["source"]["sha256"]
     if sha256(native) != digest:
         raise ValueError("Native source differs from captured snapshot")
     baseline_result = json.loads((baseline / "reproduction.json").read_text())
     if baseline_result["source_sha256"] != digest:
         raise ValueError("Independent baseline belongs to another native source")
-    proposals = []
+    out.mkdir(parents=True, exist_ok=False)
     result = {
         "schema": "forge-parameter-review/1",
         "source_sha256": digest,
         "status": "blocked",
         "stage": "selection",
-        "selection_policy": "largest family, smallest diameter, stable feature order; one trial",
-        "test_delta_mm": 0.1,
-        "proposals": proposals,
-        "source_unchanged": True,
+        "selection_policy": SELECTION_POLICY,
+        "test_delta_mm": TEST_DELTA_MM,
+        "proposals": [],
+        "selected_families": [],
+        "edit_trials": [],
     }
     try:
         if baseline_result["status"] != "pass":
             result["reason"] = "Independent reproduction did not pass"
         else:
             mapping = json.loads((baseline / "mapping.json").read_text())
-            proposals.extend(propose_sharing(snapshot, recognition, mapping))
+            proposals = propose_sharing(snapshot, recognition, mapping)
             proposals.sort(key=lambda p: (-len(p["fields"]), p["default_mm"], p["feature_ids"]))
-            if not proposals:
+            result["proposals"] = proposals
+            selected = select_families(proposals)
+            result["selected_families"] = selected
+            if not selected:
                 result.update(status="no_candidate", reason="No supported shared diameter family")
             else:
-                selected = proposals[0]
-                result = qualify_shared_diameter(
-                    native, snapshot, baseline, out,
-                    feature_ids=selected["feature_ids"],
-                    diameter_mm=round(selected["default_mm"] + 0.1, 10), cli=cli,
-                )
-                result.update(
-                    selection_policy="largest family, smallest diameter, stable feature order; one trial",
-                    test_delta_mm=0.1, proposals=proposals,
-                )
+                _qualify_families(native, snapshot, baseline, out, result, cli)
     except Exception as exc:
         result.update(status="blocked", reason=f"{type(exc).__name__}: {exc}")
     if sha256(native) != digest:
         raise RuntimeError("Source changed during automatic parameter review")
-    out.mkdir(parents=True, exist_ok=True)
-    write_json(out / "review.json", result)
-    return result
-
-
-def qualify_shared_diameter(
-    native: Path, snapshot: dict, baseline: Path, out: Path, *,
-    feature_ids, diameter_mm: float, cli="solidcraft-cli",
-) -> dict:
-    """Verify default geometry and one explicit diameter increase separately.
-
-    Only deterministic generated source is executed. A failed review never
-    changes the independent baseline's verification status.
-    """
-    digest = snapshot["source"]["sha256"]
-    if sha256(native) != digest:
-        raise ValueError("Native source differs from captured snapshot")
-    baseline_result = json.loads((baseline / "reproduction.json").read_text())
-    if baseline_result["source_sha256"] != digest:
-        raise ValueError("Independent baseline belongs to another native source")
-    if (len(feature_ids) < 2 or any(type(i) is not int or i < 0 for i in feature_ids)
-            or len(set(feature_ids)) != len(feature_ids)):
-        raise ValueError("Select at least two unique native feature IDs")
-    if (type(diameter_mm) not in (int, float) or not math.isfinite(diameter_mm)
-            or diameter_mm <= 0):
-        raise ValueError("Expected a finite positive edit diameter")
-    out.mkdir(parents=True, exist_ok=False)
-    result = {
-        "schema": "forge-parameter-review/1",
-        "source_sha256": digest,
-        "status": "blocked",
-        "stage": "default",
-        "feature_ids": sorted(feature_ids),
-        "edit": {"new_diameter_mm": diameter_mm},
-    }
-    try:
-        if baseline_result["status"] != "pass":
-            raise ValueError("A passing independent baseline is required")
-        default = reproduce(native, snapshot, out / "default", cli=cli,
-                            shared_diameter_features=feature_ids)
-        result["default_reproduction"] = default
-        if default["status"] != "pass":
-            result["status"] = default["status"]
-            result["reason"] = default.get("reason", "Default geometry did not pass")
-        else:
-            result["stage"] = "edit"
-            proposal = default["shared_diameter"]
-            old = proposal["default_mm"]
-            if (type(diameter_mm) not in (int, float)
-                    or not math.isfinite(diameter_mm) or diameter_mm <= old):
-                raise ValueError("Controlled edit requires a finite diameter increase")
-            original = (baseline / "model.py").read_text(encoding="utf-8")
-            candidate = (out / "default/model.py").read_text(encoding="utf-8")
-            result.update(proposal=proposal, baseline_fields=_fields(original),
-                          candidate_fields=_fields(candidate))
-            if candidate != generate_candidate(original, proposal):
-                raise ValueError("Default candidate is not the selected baseline rewrite")
-            edited = generate_candidate(original, proposal, diameter_mm=diameter_mm)
-            after = _replay_edit(edited, out / "edit", cli)
-            before = json.loads((out / "default/snapshot.json").read_text())
-            result["edit"] = compare_diameter_edit(
-                snapshot, before, after, proposal["feature_ids"], old, diameter_mm
-            )
-            result["status"] = result["edit"]["status"]
-            result["stage"] = "complete"
-    except Exception as exc:
-        result.update(status="blocked", reason=f"{type(exc).__name__}: {exc}")
-    if sha256(native) != digest:
-        raise RuntimeError("Source changed during candidate qualification")
     result["source_unchanged"] = True
     write_json(out / "review.json", result)
     return result
+
+
+def select_families(proposals):
+    """Select a bounded, disjoint prefix in deterministic priority order."""
+    selected, features, fields, names = [], set(), set(), set()
+    for proposal in proposals:
+        ids = set(proposal["feature_ids"])
+        members = set(proposal["fields"])
+        name = proposal["parameter"]
+        if features & ids or fields & members or name in names:
+            continue
+        selected.append(proposal)
+        features.update(ids)
+        fields.update(members)
+        names.add(name)
+        if len(selected) == MAX_FAMILIES:
+            break
+    return selected
 
 
 def compare_diameter_edit(source, before, after, feature_ids, old_mm, new_mm):
@@ -176,11 +120,56 @@ def compare_diameter_edit(source, before, after, feature_ids, old_mm, new_mm):
     }
 
 
+def _qualify_families(native, snapshot, baseline, out, result, cli):
+    selected = result["selected_families"]
+    result["stage"] = "default"
+    result["proposal"] = selected[0]
+    result["feature_ids"] = selected[0]["feature_ids"]
+    default = reproduce(native, snapshot, out / "default", cli=cli,
+                        shared_diameter_proposals=selected)
+    result["default_reproduction"] = default
+    if default["status"] != "pass":
+        result.update(status=default["status"],
+                      reason=default.get("reason", "Default geometry did not pass"))
+        return
+    original = (baseline / "model.py").read_text(encoding="utf-8")
+    candidate = (out / "default/model.py").read_text(encoding="utf-8")
+    if candidate != generate_combined_candidate(original, selected):
+        raise ValueError("Default candidate is not the selected baseline rewrite")
+    result.update(baseline_fields=_fields(original), candidate_fields=_fields(candidate))
+    before = json.loads((out / "default/snapshot.json").read_text())
+    result["stage"] = "edit"
+    for index, proposal in enumerate(selected):
+        old = proposal["default_mm"]
+        new = round(old + TEST_DELTA_MM, 10)
+        name = proposal["parameter"]
+        path = "edit" if index == 0 else "edits/" + name
+        trial = {"parameter": name, "feature_ids": proposal["feature_ids"],
+                 "path": path, "old_diameter_mm": old, "new_diameter_mm": new}
+        try:
+            edited = generate_combined_candidate(original, selected, edits={name: new})
+            after = _replay_edit(edited, out / path, cli)
+            trial.update(compare_diameter_edit(
+                snapshot, before, after, proposal["feature_ids"], old, new
+            ))
+            trial["candidate_sha256"] = sha256(out / path / "model.sc")
+        except Exception as exc:
+            trial.update(status="blocked", reason=f"{type(exc).__name__}: {exc}")
+        result["edit_trials"].append(trial)
+        if index == 0:
+            result["edit"] = trial
+    statuses = {trial["status"] for trial in result["edit_trials"]}
+    result["status"] = "blocked" if "blocked" in statuses else (
+        "pass" if statuses == {"pass"} else "different"
+    )
+    result["stage"] = "complete"
+
+
 def _replay_edit(source, out, cli):
     from scpf import run_script
     from scpf.headless import run_document
 
-    out.mkdir()
+    out.mkdir(parents=True)
     model = out / "model.py"
     model.write_text(source, encoding="utf-8")
     compiled = run_script(model)

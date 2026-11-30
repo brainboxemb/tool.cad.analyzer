@@ -3,7 +3,7 @@ import ast
 import copy
 import unittest
 
-from cad_analyzer.reproduction.parametric import generate_candidate, propose_sharing
+from cad_analyzer.reproduction.parametric import generate_candidate, generate_combined_candidate, propose_sharing
 
 
 class ParametricTests(unittest.TestCase):
@@ -54,6 +54,30 @@ class ParametricTests(unittest.TestCase):
         self.assertIn(".at(1, 2, 3", candidate)
         edited = generate_candidate(SOURCE, proposal, diameter_mm=4.1)
         self.assertEqual(edited, candidate.replace("diameter = 4.0", "diameter = 4.1"))
+
+    def test_combine_disjoint_families_and_edit_one(self):
+        first, = propose_sharing(self.snapshot, self.recognition, self.mapping)
+        second = {**first, "parameter": "cut_7_9_diameter", "feature_ids": [7, 9],
+                  "fields": ["f7_radius", "f9_radius"]}
+        declarations = "    f7_radius = 4.0\n    f9_radius = 4.0\n"
+        operations = ("        f7 = Cylinder(d=self.f7_radius, h=6).at(0, 0, 0)\n"
+                      "        body = body - f7\n"
+                      "        f9 = Cylinder(d=self.f9_radius, h=6).at(1, 0, 0)\n"
+                      "        body = body - f9\n")
+        source = SOURCE.replace("    def build", declarations + "    def build")
+        source = source.replace("        return body", operations + "        return body")
+        candidate = generate_combined_candidate(source, [first, second])
+        ast.parse(candidate)
+        self.assertEqual(candidate.count("d=self.cut_3_5_diameter,"), 2)
+        self.assertEqual(candidate.count("d=self.cut_7_9_diameter,"), 2)
+        edited = generate_combined_candidate(source, [first, second],
+                                             edits={"cut_7_9_diameter": 4.1})
+        self.assertEqual(edited, candidate.replace("cut_7_9_diameter = 4.0",
+                                                   "cut_7_9_diameter = 4.1"))
+        with self.assertRaises(ValueError):
+            generate_combined_candidate(source, [first, first])
+        with self.assertRaises(ValueError):
+            generate_combined_candidate(source, [first, second], edits={"unknown": 4.1})
 
     def test_unexpected_use_and_invalid_edit_are_rejected(self):
         proposal, = propose_sharing(self.snapshot, self.recognition, self.mapping)
