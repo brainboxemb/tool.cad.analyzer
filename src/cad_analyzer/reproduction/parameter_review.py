@@ -10,7 +10,7 @@ from ..adapters.solidcraft_snapshot import load_snapshot
 from .health import warning_inventory
 from .parametric import generate_combined_candidate, propose_sharing
 from .runner import reproduce
-from .profile_series import compact_profiles
+from .profile_series import compact_profiles, compact_mirrors
 
 
 MAX_FAMILIES = 4
@@ -39,6 +39,7 @@ def review_parameters(native: Path, snapshot: dict, recognition: dict,
         "selected_families": [],
         "edit_trials": [],
         "profile_series": [],
+        "mirrored_profiles": [],
     }
     try:
         if baseline_result["status"] != "pass":
@@ -51,10 +52,12 @@ def review_parameters(native: Path, snapshot: dict, recognition: dict,
             selected = select_families(proposals)
             result["selected_families"] = selected
             original = (baseline / "model.py").read_text(encoding="utf-8")
-            _, series = compact_profiles(original, snapshot, mapping)
+            compact, series = compact_profiles(original, snapshot, mapping)
+            _, mirrors = compact_mirrors(compact, snapshot, mapping)
+            result["mirrored_profiles"] = mirrors
             result["profile_series"] = series
-            if not selected and not series:
-                result.update(status="no_candidate", reason="No supported parameter family or progressive profile series")
+            if not selected and not series and not mirrors:
+                result.update(status="no_candidate", reason="No supported parameter family or reusable profile series")
             else:
                 _qualify_families(native, snapshot, baseline, out, result, cli)
     except Exception as exc:
@@ -132,7 +135,7 @@ def _qualify_families(native, snapshot, baseline, out, result, cli):
         result["proposal"] = selected[0]
         result["feature_ids"] = selected[0]["feature_ids"]
     default = reproduce(native, snapshot, out / "default", cli=cli,
-                        shared_diameter_proposals=selected, compact_profile_series=bool(result["profile_series"]))
+                        shared_diameter_proposals=selected, compact_profile_series=bool(result["profile_series"] or result["mirrored_profiles"]))
     result["default_reproduction"] = default
     if default["status"] != "pass":
         result.update(status=default["status"],
@@ -143,13 +146,14 @@ def _qualify_families(native, snapshot, baseline, out, result, cli):
     mapping = json.loads((baseline / "mapping.json").read_text())
     expected = generate_combined_candidate(original, selected)
     expected, series = compact_profiles(expected, snapshot, mapping)
+    expected, mirrors = compact_mirrors(expected, snapshot, mapping)
     if candidate != expected:
         raise ValueError("Default candidate is not the selected baseline rewrite")
     result.update(baseline_fields=_fields(original), candidate_fields=_fields(candidate),
                   baseline_lines=len(original.splitlines()), candidate_lines=len(candidate.splitlines()),
-                  profile_series=series,
-                  profile_edit_qualification="not_tested" if series else "not_applicable")
-    if series:
+                  profile_series=series, mirrored_profiles=mirrors,
+                  profile_edit_qualification="not_tested" if series or mirrors else "not_applicable")
+    if series or mirrors:
         result["profile_default_geometry"] = "pass"
     if not selected:
         result.update(status="pass", stage="complete")
@@ -166,6 +170,9 @@ def _qualify_families(native, snapshot, baseline, out, result, cli):
         try:
             edited = generate_combined_candidate(original, selected, edits={name: new})
             edited, edit_series = compact_profiles(edited, snapshot, mapping)
+            edited, edit_mirrors = compact_mirrors(edited, snapshot, mapping)
+            if [r["sketch_ids"] for r in edit_mirrors] != [r["sketch_ids"] for r in mirrors]:
+                raise ValueError("Edited source changed recognized mirrored profiles")
             if [r["sketch_ids"] for r in edit_series] != [r["sketch_ids"] for r in series]:
                 raise ValueError("Edited source changed recognized profile series")
             after = _replay_edit(edited, out / path, cli)
