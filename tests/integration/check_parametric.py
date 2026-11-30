@@ -28,7 +28,16 @@ def qualify(source, folder):
     assert len(result["edit_trials"]) == 4
     assert all(t["status"] == "pass" for t in result["edit_trials"]), result["edit_trials"]
     assert abs(result["proposal"]["default_mm"] - 3.4) < 1e-8
-    assert result["baseline_fields"] - result["candidate_fields"] == 4
+    assert result["baseline_fields"] == 66 and result["candidate_fields"] == 30
+    assert result["baseline_lines"] - result["candidate_lines"] >= 230
+    series, = result["profile_series"]
+    assert series["count"] == 16
+    assert series["sketch_ids"] == list(range(25, 56, 2))
+    assert series["extrude_ids"] == list(range(26, 57, 2))
+    assert series["maximum_fit_residual_mm"] <= 1e-10
+    assert result["profile_default_geometry"] == "pass"
+    assert result["profile_edit_qualification"] == "not_tested"
+    assert "for slice_index in range(16):" in (review / "default/model.py").read_text()
     assert result["default_reproduction"]["surface_status"] == "pass"
     assert result["source_unchanged"]
     assert result["edit"]["observed_radii_mm"] == [1.75, 1.75]
@@ -39,6 +48,7 @@ def qualify(source, folder):
     text = (site / "content/analysis/middle-coupler/001-baseline-reproduction/index.md").read_text()
     assert "Parametric review candidate" in text
     assert "Controlled diameter edit" in text
+    assert "Progressive profile compaction" in text
     assert "cut_15_18_diameter" in text
     assert "parametric/default/model.py" in text
     assert "parametric/edit/model.sc" in text
