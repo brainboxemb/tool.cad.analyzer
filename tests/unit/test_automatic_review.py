@@ -26,6 +26,7 @@ class AutomaticReviewTests(unittest.TestCase):
             "status": "pass", "source_sha256": self.digest,
         }))
         (self.baseline / "mapping.json").write_text("{}")
+        (self.baseline / "model.py").write_text("baseline")
         self.out = self.root / "review"
 
     def test_select_largest_family_then_smallest_diameter(self):

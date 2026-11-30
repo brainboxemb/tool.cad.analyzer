@@ -9,7 +9,8 @@ Initial research, SolidCraft 0.50.0 / runtime v0.3.8. PRs #2–#8 qualified save
 ## Priorities
 
 - #32: adopt the qualified single-family automatic review in template and real consumer; no extra owner configuration.
-- #36 (next implementation): combine up to four disjoint supported diameter families into one default candidate; replay independent edits from that same default, report all statuses and publish only qualified improvements. Current Middle Coupler fixture expects four families; keep original independent baseline. Profile, depth and pattern simplification follow.
+- #36: combined four-family candidate qualified in CI69; propagate with the next qualified profile improvement, retaining all trial evidence.
+- #38 (first implementation): qualify automatic measured progressive sketch/extrude loop compaction in the same default and edited candidate. Middle Coupler fixture expects sixteen sections and substantial source reduction; keep feature count, original independent baseline, and explicit default-only profile qualification. Adopt qualified pin and all trial evidence checks without extra configuration.
 
 - #22: align analyzer Pages with the shared Hugo/Hextra visual baseline; qualify rendered desktop/mobile light/dark views and propagate the packaged site through the existing template pin.
 
