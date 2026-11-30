@@ -22,3 +22,24 @@ def indexed(rows, key):
             raise ValueError(f"Duplicate {key}: {identity!r}")
         result[identity] = row
     return result
+
+
+def feature_component(detail, components):
+    """Resolve a feature's component from explicit or unique inventory evidence.
+
+    SolidCraft omits the component field for some root-level histories. Do
+    not guess a root ID: component.list must identify the owning feature or
+    sketch unambiguously when the definition omits the field.
+    """
+    definition = detail["definition"]
+    if "component" in definition:
+        identity = definition["component"]
+        if type(identity) is not int:
+            raise ValueError("Invalid explicit feature component")
+        return identity
+    collection = "sketches" if detail["type_name"] == "Sketch" else "features"
+    owners = [row["id"] for row in components
+              if detail["name"] in row.get(collection, [])]
+    if len(owners) != 1 or type(owners[0]) is not int:
+        raise ValueError("Missing or ambiguous feature component")
+    return owners[0]
