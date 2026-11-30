@@ -1,0 +1,212 @@
+[
+  {
+    "revision": "001-design",
+    "commands": [
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "name": "Blank outline"
+        }
+      },
+      {
+        "command": "sketch.rectangle.two_point",
+        "params": {
+          "p0": [
+            -30,
+            -20
+          ],
+          "p1": [
+            30,
+            20
+          ]
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Blank outline",
+          "distance": 4,
+          "operation": "new",
+          "name": "Blank thickness",
+          "body_name": "Blank"
+        }
+      },
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "offset": 0.5,
+          "name": "North east relief"
+        }
+      },
+      {
+        "command": "sketch.arc.center_point",
+        "params": {
+          "center": [
+            12,
+            8
+          ],
+          "start": [
+            15,
+            8
+          ],
+          "end": [
+            9,
+            8
+          ],
+          "clockwise": false
+        }
+      },
+      {
+        "command": "sketch.line",
+        "params": {
+          "points": [
+            [
+              9,
+              8
+            ],
+            [
+              15,
+              8
+            ]
+          ]
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "North east relief",
+          "distance": 3.8,
+          "operation": "cut",
+          "targets": [
+            "Blank"
+          ],
+          "name": "North east relief extrusion"
+        }
+      },
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "offset": 0.5,
+          "name": "West relief"
+        }
+      },
+      {
+        "command": "sketch.arc.center_point",
+        "params": {
+          "center": [
+            -12,
+            8
+          ],
+          "start": [
+            -15,
+            8
+          ],
+          "end": [
+            -9,
+            8
+          ],
+          "clockwise": true
+        }
+      },
+      {
+        "command": "sketch.line",
+        "params": {
+          "points": [
+            [
+              -9,
+              8
+            ],
+            [
+              -15,
+              8
+            ]
+          ]
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "West relief",
+          "distance": 3.8,
+          "operation": "cut",
+          "targets": [
+            "Blank"
+          ],
+          "name": "West relief extrusion"
+        }
+      },
+      {
+        "command": "sketch.create",
+        "params": {
+          "plane": "XY",
+          "offset": 0.5,
+          "name": "Lower relief"
+        }
+      },
+      {
+        "command": "sketch.arc.center_point",
+        "params": {
+          "center": [
+            -12,
+            -8
+          ],
+          "start": [
+            -15,
+            -8
+          ],
+          "end": [
+            -9,
+            -8
+          ],
+          "clockwise": false
+        }
+      },
+      {
+        "command": "sketch.line",
+        "params": {
+          "points": [
+            [
+              -9,
+              -8
+            ],
+            [
+              -15,
+              -8
+            ]
+          ]
+        }
+      },
+      {
+        "command": "sketch.finish",
+        "params": {}
+      },
+      {
+        "command": "solid.extrude",
+        "params": {
+          "sketch": "Lower relief",
+          "distance": 3.8,
+          "operation": "cut",
+          "targets": [
+            "Blank"
+          ],
+          "name": "Lower relief extrusion"
+        }
+      }
+    ]
+  }
+]
