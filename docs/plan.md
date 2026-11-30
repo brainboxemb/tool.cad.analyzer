@@ -8,15 +8,12 @@ Initial research, SolidCraft 0.50.0 / runtime v0.3.8. PRs #2–#8 qualified save
 
 ## Priorities
 
-- #24 (first): qualify deterministic Forge reproduction with the three pinned experiment cases and existing Wall Hook Pages; use the installed optional Forge and verification dependencies. Qualify independent surface verification through the verification owner, then propagate exact analyzer/verification pins to the template and real model-development. No automatic AI or semantic optimization. Normal analysis stays dependency-free.
+- #32 (first): qualify scalar provenance and a separately generated review candidate sharing one explicitly selected cylinder-cut diameter family. Native gate on current Middle Coupler features 15/18: default verification and controlled diameter 3.4 to 3.5 mm edit. Preserve independent baseline; publish candidate and edit evidence in a later qualified consumer step. Do not equate equal values with design intent.
+
+- #24 (final publication check): qualify deterministic Forge reproduction with the three pinned experiment cases and existing Wall Hook Pages; use the installed optional Forge and verification dependencies. Qualify independent surface verification through the verification owner, then propagate exact analyzer/verification pins to the template and real model-development. No automatic AI or semantic optimization. Normal analysis stays dependency-free.
 
 - #22: align analyzer Pages with the shared Hugo/Hextra visual baseline; qualify rendered desktop/mobile light/dark views and propagate the packaged site through the existing template pin.
 
-- #18: make the analysis and context downloads prominent, package portable analysis evidence, present native construction thumbnails before technical detail and shorten the right-hand section index. Qualify through the external template and model-development consumer.
-
-- #16: qualify opt-in native timeline step previews on Wall Hook, retaining source identity and explicit marker/suppression coverage. Publish PNGs and a manifest, not temporary native checkpoints. Extend to assemblies only after native qualification.
-
-- #9: retain the standard root Python package layout and qualify an installed wheel with the simple template consumer. No cadlib/ relocation; keep internal tools outside the distribution. No SCons, CAD-CI cache integration or elaborate build infrastructure. The user explicitly chose manual enable/disable and simple builds.
 - #7: verify Pages activation and retain the useful smoke examples. Consumer project infrastructure belongs to template.cad.analysis-project.
 - #1: prioritize meaningful analysis of real saved designs, feature dependencies and export limitations, parameter/sketch/assembly semantics, evidence-based hints and useful Forge translation guidance. PR #12 delivered a self-contained context page and Markdown for Instant-mode AI use. Make the primary page a visual step-by-step construction guide (with exact sketch views and world/local coordinate tables; raw details in a separate context appendix), then qualify reconstruction against the actual native model, followed by only useful generic relationships. Do not embed AI or model-specific recognition code. Improve interpretation, not merely the number of captured fields. Use actual native tests and distinguish facts from hypotheses.
 
