@@ -1,6 +1,7 @@
 """Bounded deterministic translation of normalized native history to public SCPF."""
 from math import isfinite, dist
 from .profiles import emit, ProfileError
+from ..model import feature_component
 from ..analysis.placement_expressions import evaluate, ExpressionError
 from .health import warning_kind
 
@@ -78,9 +79,13 @@ def translate(snapshot):
             source_warnings.append({"id":detail["id"],"kind":warning,"message":detail["warning"]})
         d = detail["definition"]
         kind = detail["type_name"]
+        try:
+            owner = feature_component(detail, snapshot["components"])
+        except ValueError as exc:
+            raise Unsupported(str(exc)) from exc
         if component is None:
-            component = d["component"]
-        if component != d["component"]:
+            component = owner
+        if component != owner:
             raise Unsupported("Multiple feature components")
         if kind == "Sketch":
             s = sketches[detail["id"]]
