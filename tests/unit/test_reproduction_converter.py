@@ -40,6 +40,12 @@ class ConverterTests(unittest.TestCase):
         ast.parse(source)
         self.assertIn("axis=Axis.X).at(3, 2, 1, anchor=Anchor.LEFT)", source)
         self.assertEqual(mapping["mapped_feature_ids"], [1,2,3])
+        radius = next(row for row in mapping["scalar_fields"] if row["field"] == "f3_radius")
+        self.assertEqual(radius["parameter_id"], "p2")
+        self.assertEqual(radius["native_value"], 1)
+        self.assertEqual(radius["factor"], 2)
+        self.assertEqual(radius["emitted_value"], 2)
+        self.assertEqual(radius["quantity"], "diameter")
 
     def test_refuse_partial_snapshot(self):
         with self.assertRaises(Unsupported):
