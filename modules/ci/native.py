@@ -25,7 +25,7 @@ def main():
     _run("docker", "pull", image)
     with (build / "runtime-image.json").open("w", encoding="utf-8") as output:
         subprocess.run(["docker", "image", "inspect", image], stdout=output, check=True)
-    _native(image, "python", "-m", "cad_analyzer.probe", "--out", "build/probe")
+    _native(image, "python", "modules/ci/probe.py", "--out", "build/probe")
     _python("tests/integration/check_plate.py", "build/probe", "build/report")
     _native(image, "python", "tests/integration/check_patterns.py", "build/patterns")
     _native(image, "python", "tests/integration/check_assembly.py", "build/assembly")
@@ -53,7 +53,7 @@ def _qualify_wheel(image):
 
 def _native(image, *args):
     _run("docker", "run", "--rm", "--pull=never", "-v", f"{ROOT}:/workspace",
-         "-w", "/workspace", "-e", "PYTHONPATH=/workspace/src", image, *args)
+         "-w", "/workspace", "-e", "PYTHONPATH=/workspace/src:/workspace", image, *args)
 
 
 def _python(*args):
