@@ -83,7 +83,7 @@ def _fixture():
         "source": {"sha256": "source"},
         "parameters": [{"name": "bore"}],
         "features": [
-            {"detail": {"id": i, "definition": {"operation": "cut",
+            {"detail": {"id": i, "type_name": "CylinderFeature", "definition": {"operation": "cut",
              "axis": [0, 1, 0], "component": 0, "participants": ["body"]}}}
             for i in (3, 5)
         ],
