@@ -69,6 +69,7 @@ def _snapshot(radii=(1.0, 1.1, 1.2, 1.3)):
         "source": {"sha256": "fixture"},
         "document": {"units": "mm", "marker": 10},
         "bodies": [{}],
+        "components": [],
         "features": [],
         "sketches": [],
         "parameters": [],
