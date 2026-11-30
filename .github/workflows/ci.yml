@@ -67,6 +67,5 @@ jobs:
             build/recognition-cases/*/capture/
             build/recognition-cases/*/report/
             build/recognition-cases/*/reproduction/
-            build/recognition-cases/*/shared-diameter/
-            build/recognition-cases/*/shared-diameter-edit/
-            build/recognition-cases/*/parametric-qualification.json
+            build/recognition-cases/middle-coupler-current/site-source/
+            build/parameter-review-site/

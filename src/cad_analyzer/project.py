@@ -15,6 +15,7 @@ from .pages.site import page as page, label as label
 from .pages.timeline import markdown as step_markdown
 from .reporting.downloads import package_analysis
 from .reproduction.runner import reproduce
+from .reproduction.parameter_review import review_parameters
 
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 REVISION = re.compile(r"([0-9]{3})-[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -58,6 +59,12 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
             steps = preview_steps(native, snap, folder / "steps", cli=cli) if owner in selected else None
             reproduction = (reproduce(native, snap, folder / "reproduction", cli=cli)
                             if owner in reproduction_owners else None)
+            review = None
+            if reproduction is not None:
+                review = review_parameters(
+                    native, snap, read_json(folder / "report/recognition.json"),
+                    folder / "reproduction", folder / "reproduction/parametric", cli=cli,
+                )
             if sha256(native) != digest or sha256(source) != digest:
                 raise RuntimeError("Source changed during project build")
             delta = compare(previous, snap) if previous is not None else None
@@ -76,6 +83,8 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
                 row["step_previews"] = {"count": len(steps["steps"]), "images": sum(bool(s["image"]) for s in steps["steps"])}
             if reproduction is not None:
                 row["forge_reproduction"] = reproduction["status"]
+            if review is not None:
+                row["forge_parameter_review"] = review["status"]
             rows.append(row)
             previous = snap
     write_catalog(content, cases, rows, title, source_ref)
