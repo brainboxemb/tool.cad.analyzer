@@ -5,16 +5,21 @@ from pathlib import Path
 from ..adapters.solidcraft import capture, sha256, write_json
 from ..adapters.solidcraft_previews import preview
 from ..adapters.solidcraft_snapshot import load_snapshot
+from ..analysis.recognition import analyze
 from .comparison import compare
 from .converter import Unsupported, translate
 from .surface import verify_surfaces
+from .parametric import generate_candidate, propose_sharing
 
 
-def reproduce(native: Path, snapshot: dict, out: Path, *, cli="solidcraft-cli") -> dict:
+def reproduce(native: Path, snapshot: dict, out: Path, *, cli="solidcraft-cli",
+              shared_diameter_features=()) -> dict:
     """Preserve the source and record explicit reproduction status and evidence.
 
     Forge and the verification library are optional installed dependencies.
-    Only deterministic source emitted by the converter is executed.
+    Only deterministic source emitted by the converter is executed. Explicit
+    feature IDs may select one review-only shared-diameter candidate; the
+    default independent-field reproduction remains unchanged.
     """
     digest = snapshot["source"]["sha256"]
     if sha256(native) != digest:
@@ -29,6 +34,19 @@ def reproduce(native: Path, snapshot: dict, out: Path, *, cli="solidcraft-cli") 
     }
     try:
         source, mapping = translate(snapshot)
+        if shared_diameter_features:
+            proposals = propose_sharing(snapshot, analyze(snapshot), mapping)
+            mapping["sharing_proposals"] = proposals
+            selected = sorted(shared_diameter_features)
+            matches = [p for p in proposals if p["feature_ids"] == selected]
+            if len(matches) != 1:
+                raise Unsupported("Selected features do not form a supported sharing proposal")
+            proposal = matches[0]
+            source = generate_candidate(source, proposal)
+            mapping["selected_sharing"] = proposal
+            result["shared_diameter"] = proposal
+            result["edit_qualification"] = "not_tested"
+            result["scope"] += "; selected parameter sharing requires edit qualification"
         model = out / "model.py"
         model.write_text(source, encoding="utf-8")
         write_json(out / "mapping.json", mapping)

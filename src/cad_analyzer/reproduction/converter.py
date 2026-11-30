@@ -21,6 +21,7 @@ def translate(snapshot):
     params = {p["name"]: p for p in snapshot["parameters"]}
     sketches = {s["detail"]["id"]: s["detail"] for s in snapshot["sketches"]}
     fields, lines, mapped = [], [], []
+    scalar_fields = []
     pending = {}
     sources = {}
     source_warnings = []
@@ -38,6 +39,22 @@ def translate(snapshot):
         # Independent editable defaults; native expression dependencies are not reconstructed.
         name = f"f{detail['id']}_{label.lower().replace(' ', '_')}"
         fields.append(f"    {name} = {value!r}")
+        scalar_fields.append({
+            "field": name,
+            "feature_id": detail["id"],
+            "feature_type": detail["type_name"],
+            "parameter_id": inputs[0]["param"],
+            "native_label": label,
+            "native_unit": native.get("unit"),
+            "native_expression": native.get("expression"),
+            "native_value": native["value"],
+            "factor": factor,
+            "emitted_value": value,
+            "quantity": ("diameter" if label == "Radius" and factor == 2 else
+                         "top_diameter" if label == "Top radius" and factor == 2 else
+                         label.lower().replace(" ", "_")),
+            "value_source": "evaluated_parameter",
+        })
         return "self." + name
 
     def append(detail, statement):
@@ -86,6 +103,8 @@ def translate(snapshot):
                 if abs(frame["origin"][axis]-native_offset)>1e-8:
                     raise Unsupported("Offset differs from measured frame")
                 fields[-1] = fields[-1].split(" = ",1)[0] + " = " + repr(number(frame["origin"][axis]))
+                scalar_fields[-1]["emitted_value"] = frame["origin"][axis]
+                scalar_fields[-1]["value_source"] = "measured_sketch_frame"
                 origin[axis] = frame["origin"][axis]
             if dist(frame["origin"],origin)>1e-8 or frame["x_dir"] != x or frame["y_dir"] != y:
                 raise Unsupported("Unexpected native sketch frame")
@@ -202,7 +221,8 @@ def translate(snapshot):
         "from scpf import Sketch, Polygon2D, Cylinder, Cone, Anchor, Axis, Hole, CountersinkHole",
         "", "class Reconstructed:", *fields, "", "    def build(self):", *lines, "        return body", "", "Reconstructed()", ""
     ])
-    return source, {"mapped_feature_ids": mapped, "source_warnings": source_warnings, "limitations": [
+    return source, {"mapped_feature_ids": mapped, "source_warnings": source_warnings,
+                    "scalar_fields": scalar_fields, "limitations": [
         "Original constraints, expression dependencies and semantic parameter sharing are not reconstructed.",
         "Sketch coordinates and native edge picks are fixed; downstream edits are not qualified.",
         "Single body only; source component name and occurrence identity are not recovered."
