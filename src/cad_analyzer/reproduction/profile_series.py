@@ -9,6 +9,7 @@ from math import isfinite
 import re
 
 from .profiles import emit, regions
+from ..model import feature_component
 
 FIT_TOLERANCE_MM = 1e-10
 MIN_SECTIONS = 3
@@ -125,7 +126,7 @@ def _runs(snapshot, mapping, key):
     current = []
     index = 0
     while index + 1 < len(history):
-        section = _section(history[index:index + 2], sketches, fields)
+        section = _section(history[index:index + 2], sketches, fields, snapshot.get("components", []))
         if section is None:
             if current:
                 runs.append(current)
@@ -143,7 +144,7 @@ def _runs(snapshot, mapping, key):
     return runs
 
 
-def _section(entries, sketches, fields):
+def _section(entries, sketches, fields, components):
     """Describe only a supported consecutive, single-region sketch and join/cut."""
     sketch, extrude = (entry.get("detail", {}) for entry in entries)
     if (sketch.get("type_name") != "Sketch"
@@ -155,13 +156,14 @@ def _section(entries, sketches, fields):
     try:
         sid, eid = sketch["id"], extrude["id"]
         sd, ed = sketch["definition"], extrude["definition"]
+        owner = feature_component(extrude, components)
         target = ed.get("targets", ed.get("participants", [ed.get("body")]))
         extent = ed["extent"]
         if (ed["sketch"] != sid or ed["profiles"] != {"type": "all"}
                 or ed["operation"] not in ("join", "cut")
                 or not isinstance(target, list) or len(target) != 1
                 or target[0] in (None, "*")
-                or sd["component"] != ed["component"]
+                or feature_component(sketch, components) != owner
                 or extent.get("direction") != "positive" or extent.get("through_all")):
             return None
         plane = sd["plane"]
@@ -219,7 +221,7 @@ def _section(entries, sketches, fields):
             f"        body = body {op} {variable}.extrude(self.f{eid}_distance, sym=False)",
         ]
         return {
-            "signature": (name, ed["component"], target, ed["operation"], extent,
+            "signature": (name, owner, target, ed["operation"], extent,
                           distance, topology),
             "sketch_id": sid, "extrude_id": eid, "name": sketch["name"],
             "plane": name, "operation": ed["operation"], "target": target[0],
