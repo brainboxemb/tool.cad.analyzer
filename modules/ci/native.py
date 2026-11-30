@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from zipfile import ZipFile
 
 from runtime import load_runtime
 
@@ -46,6 +47,10 @@ def _qualify_wheel(image):
     wheels = list((ROOT / "build/wheels").glob("cad_analyzer-*.whl"))
     if len(wheels) != 1:
         raise ValueError("Expected exactly one analyzer wheel in clean build directory")
+    with ZipFile(wheels[0]) as wheel:
+        names = wheel.namelist()
+        if "cad_analyzer/probe.py" in names or any(name.startswith("modules/") for name in names):
+            raise ValueError("Repository-only qualification code leaked into the public wheel")
     _run("docker", "run", "--rm", "--pull=never", "-v", f"{ROOT}:/workspace",
          "-w", "/tmp", image, "python", "/workspace/modules/ci/installed.py",
          f"/workspace/build/wheels/{wheels[0].name}")
