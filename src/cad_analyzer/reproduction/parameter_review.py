@@ -10,6 +10,7 @@ from ..adapters.solidcraft_snapshot import load_snapshot
 from .health import warning_inventory
 from .parametric import generate_combined_candidate, propose_sharing
 from .runner import reproduce
+from .profile_series import compact_profiles
 
 
 MAX_FAMILIES = 4
@@ -37,6 +38,7 @@ def review_parameters(native: Path, snapshot: dict, recognition: dict,
         "proposals": [],
         "selected_families": [],
         "edit_trials": [],
+        "profile_series": [],
     }
     try:
         if baseline_result["status"] != "pass":
@@ -48,8 +50,11 @@ def review_parameters(native: Path, snapshot: dict, recognition: dict,
             result["proposals"] = proposals
             selected = select_families(proposals)
             result["selected_families"] = selected
-            if not selected:
-                result.update(status="no_candidate", reason="No supported shared diameter family")
+            original = (baseline / "model.py").read_text(encoding="utf-8")
+            _, series = compact_profiles(original, snapshot, mapping)
+            result["profile_series"] = series
+            if not selected and not series:
+                result.update(status="no_candidate", reason="No supported parameter family or progressive profile series")
             else:
                 _qualify_families(native, snapshot, baseline, out, result, cli)
     except Exception as exc:
@@ -123,10 +128,11 @@ def compare_diameter_edit(source, before, after, feature_ids, old_mm, new_mm):
 def _qualify_families(native, snapshot, baseline, out, result, cli):
     selected = result["selected_families"]
     result["stage"] = "default"
-    result["proposal"] = selected[0]
-    result["feature_ids"] = selected[0]["feature_ids"]
+    if selected:
+        result["proposal"] = selected[0]
+        result["feature_ids"] = selected[0]["feature_ids"]
     default = reproduce(native, snapshot, out / "default", cli=cli,
-                        shared_diameter_proposals=selected)
+                        shared_diameter_proposals=selected, compact_profile_series=bool(result["profile_series"]))
     result["default_reproduction"] = default
     if default["status"] != "pass":
         result.update(status=default["status"],
@@ -134,9 +140,20 @@ def _qualify_families(native, snapshot, baseline, out, result, cli):
         return
     original = (baseline / "model.py").read_text(encoding="utf-8")
     candidate = (out / "default/model.py").read_text(encoding="utf-8")
-    if candidate != generate_combined_candidate(original, selected):
+    mapping = json.loads((baseline / "mapping.json").read_text())
+    expected = generate_combined_candidate(original, selected)
+    expected, series = compact_profiles(expected, snapshot, mapping)
+    if candidate != expected:
         raise ValueError("Default candidate is not the selected baseline rewrite")
-    result.update(baseline_fields=_fields(original), candidate_fields=_fields(candidate))
+    result.update(baseline_fields=_fields(original), candidate_fields=_fields(candidate),
+                  baseline_lines=len(original.splitlines()), candidate_lines=len(candidate.splitlines()),
+                  profile_series=series,
+                  profile_edit_qualification="not_tested" if series else "not_applicable")
+    if series:
+        result["profile_default_geometry"] = "pass"
+    if not selected:
+        result.update(status="pass", stage="complete")
+        return
     before = json.loads((out / "default/snapshot.json").read_text())
     result["stage"] = "edit"
     for index, proposal in enumerate(selected):
@@ -148,6 +165,9 @@ def _qualify_families(native, snapshot, baseline, out, result, cli):
                  "path": path, "old_diameter_mm": old, "new_diameter_mm": new}
         try:
             edited = generate_combined_candidate(original, selected, edits={name: new})
+            edited, edit_series = compact_profiles(edited, snapshot, mapping)
+            if [r["sketch_ids"] for r in edit_series] != [r["sketch_ids"] for r in series]:
+                raise ValueError("Edited source changed recognized profile series")
             after = _replay_edit(edited, out / path, cli)
             trial.update(compare_diameter_edit(
                 snapshot, before, after, proposal["feature_ids"], old, new
