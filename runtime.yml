@@ -1,0 +1,5 @@
+# Select an immutable released native runtime from docker.cad.solidcraft.
+# The engine version must also be supported by the pinned analyzer.
+solidcraft:
+  image: ghcr.io/brainboxemb/cad-solidcraft:v0.3.8
+  version: "0.50.0"
