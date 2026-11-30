@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from zipfile import ZipFile
 
 from runtime import load_runtime
 
@@ -25,7 +26,7 @@ def main():
     _run("docker", "pull", image)
     with (build / "runtime-image.json").open("w", encoding="utf-8") as output:
         subprocess.run(["docker", "image", "inspect", image], stdout=output, check=True)
-    _native(image, "python", "-m", "cad_analyzer.probe", "--out", "build/probe")
+    _native(image, "python", "modules/ci/probe.py", "--out", "build/probe")
     _python("tests/integration/check_plate.py", "build/probe", "build/report")
     _native(image, "python", "tests/integration/check_patterns.py", "build/patterns")
     _native(image, "python", "tests/integration/check_assembly.py", "build/assembly")
@@ -46,6 +47,10 @@ def _qualify_wheel(image):
     wheels = list((ROOT / "build/wheels").glob("cad_analyzer-*.whl"))
     if len(wheels) != 1:
         raise ValueError("Expected exactly one analyzer wheel in clean build directory")
+    with ZipFile(wheels[0]) as wheel:
+        names = wheel.namelist()
+        if "cad_analyzer/probe.py" in names or any(name.startswith("modules/") for name in names):
+            raise ValueError("Repository-only qualification code leaked into the public wheel")
     _run("docker", "run", "--rm", "--pull=never", "-v", f"{ROOT}:/workspace",
          "-w", "/tmp", image, "python", "/workspace/modules/ci/installed.py",
          f"/workspace/build/wheels/{wheels[0].name}")
@@ -53,7 +58,7 @@ def _qualify_wheel(image):
 
 def _native(image, *args):
     _run("docker", "run", "--rm", "--pull=never", "-v", f"{ROOT}:/workspace",
-         "-w", "/workspace", "-e", "PYTHONPATH=/workspace/src", image, *args)
+         "-w", "/workspace", "-e", "PYTHONPATH=/workspace/src:/workspace", image, *args)
 
 
 def _python(*args):

@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .adapters.solidcraft import capture, check_version, run_cli, write_json
+from cad_analyzer.adapters.solidcraft import capture, check_version, run_cli, write_json
 
 
 def run_probe(out: Path, fixture: Path, cli: str) -> None:
@@ -36,6 +36,7 @@ def run_probe(out: Path, fixture: Path, cli: str) -> None:
 
 
 def main():
+    """Create and inspect disposable native test checkpoints."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--fixture", type=Path, default=Path("tests/fixtures/plate/checkpoints.json"))

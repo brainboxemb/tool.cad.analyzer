@@ -13,6 +13,53 @@ from ..model import indexed
 VERSION = "0.50.0"
 
 
+def capture(model: Path, out: Path, *, cli="solidcraft-cli", features=None, sketches=None) -> dict:
+    """Capture all details by default; explicit selectors request a bounded subset.
+
+    Automatic capture uses at most two engine starts, independently of feature
+    count. Raw response arrays remain untouched, and their sessions are distinct.
+    """
+    model = model.resolve(strict=True)
+    if not model.is_file() or model.suffix.lower() != ".sc":
+        raise ValueError("Expected an existing .sc design")
+    out = out.resolve()
+    version = check_version(cli)
+    before = sha256(model)
+    out.mkdir(parents=True, exist_ok=False)
+    automatic = features is None and sketches is None
+    requests = inspection_requests(features or (), sketches or ())
+    start = time.monotonic()
+    try:
+        raw, batch = _batch(model, out, cli, requests)
+        batches = [batch]
+        if sha256(model) != before:
+            raise RuntimeError("Source file changed during capture")
+        if automatic:
+            details = discover_details(raw[1])
+            if details:
+                # The second session is a fresh load of the same saved bytes.
+                detail_raw, detail_batch = _batch(model, out, cli, details, stem="detail-")
+                for request, response in zip(details, detail_raw):
+                    key = "feature" if request["command"] == "timeline.inspect" else "sketch"
+                    if response.get("id") != request["params"][key]:
+                        raise ValueError("Detail response identity mismatch")
+                batches.append(detail_batch)
+        if sha256(model) != before:
+            raise RuntimeError("Source file changed during capture")
+        manifest = {"schema": "capture/2", "engine": "solidcraft", "version": version,
+                    "source_name": model.name, "source_sha256": before,
+                    "source_unchanged": True, "scope": "automatic" if automatic else "selected",
+                    "request_count": sum(b["request_count"] for b in batches),
+                    "inspection_runtime_starts": len(batches), "version_checks": 1,
+                    "elapsed_seconds": round(time.monotonic() - start, 6),
+                    "batches": batches}
+        write_json(out / "capture.json", manifest)
+        return manifest
+    except Exception as exc:
+        write_json(out / "failure.json", {"error": str(exc), "source_sha256": before})
+        raise
+
+
 def command(name: str, **params) -> dict:
     return {"command": name, "params": params}
 
@@ -67,52 +114,6 @@ def discover_details(document):
     return ([command("timeline.inspect", feature=i) for i in features]
             + [command("sketch.inspect", sketch=i) for i in sketches])
 
-
-def capture(model: Path, out: Path, *, cli="solidcraft-cli", features=None, sketches=None) -> dict:
-    """Capture all details by default; explicit selectors request a bounded subset.
-
-    Automatic capture uses at most two engine starts, independently of feature
-    count. Raw response arrays remain untouched, and their sessions are distinct.
-    """
-    model = model.resolve(strict=True)
-    if not model.is_file() or model.suffix.lower() != ".sc":
-        raise ValueError("Expected an existing .sc design")
-    out = out.resolve()
-    version = check_version(cli)
-    before = sha256(model)
-    out.mkdir(parents=True, exist_ok=False)
-    automatic = features is None and sketches is None
-    requests = inspection_requests(features or (), sketches or ())
-    start = time.monotonic()
-    try:
-        raw, batch = _batch(model, out, cli, requests)
-        batches = [batch]
-        if sha256(model) != before:
-            raise RuntimeError("Source file changed during capture")
-        if automatic:
-            details = discover_details(raw[1])
-            if details:
-                # The second session is a fresh load of the same saved bytes.
-                detail_raw, detail_batch = _batch(model, out, cli, details, stem="detail-")
-                for request, response in zip(details, detail_raw):
-                    key = "feature" if request["command"] == "timeline.inspect" else "sketch"
-                    if response.get("id") != request["params"][key]:
-                        raise ValueError("Detail response identity mismatch")
-                batches.append(detail_batch)
-        if sha256(model) != before:
-            raise RuntimeError("Source file changed during capture")
-        manifest = {"schema": "capture/2", "engine": "solidcraft", "version": version,
-                    "source_name": model.name, "source_sha256": before,
-                    "source_unchanged": True, "scope": "automatic" if automatic else "selected",
-                    "request_count": sum(b["request_count"] for b in batches),
-                    "inspection_runtime_starts": len(batches), "version_checks": 1,
-                    "elapsed_seconds": round(time.monotonic() - start, 6),
-                    "batches": batches}
-        write_json(out / "capture.json", manifest)
-        return manifest
-    except Exception as exc:
-        write_json(out / "failure.json", {"error": str(exc), "source_sha256": before})
-        raise
 
 def _stream_hash(stream) -> str:
     digest = hashlib.sha256()
