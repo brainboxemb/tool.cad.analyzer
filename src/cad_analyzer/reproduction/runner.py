@@ -10,7 +10,7 @@ from .comparison import compare
 from .converter import Unsupported, translate
 from .surface import verify_surfaces
 from .parametric import generate_combined_candidate, propose_sharing
-from .profile_series import compact_profiles
+from .profile_series import compact_profiles, compact_mirrors
 
 
 def reproduce(native: Path, snapshot: dict, out: Path, *, cli="solidcraft-cli",
@@ -55,6 +55,9 @@ def reproduce(native: Path, snapshot: dict, out: Path, *, cli="solidcraft-cli",
             result["scope"] += "; selected parameter sharing requires edit qualification"
         if compact_profile_series:
             source, series = compact_profiles(source, snapshot, mapping)
+            source, mirrors = compact_mirrors(source, snapshot, mapping)
+            mapping["mirrored_profiles"] = mirrors
+            result["mirrored_profiles"] = mirrors
             mapping["profile_series"] = series
             result["profile_series"] = series
             result["scope"] += "; measured profile compaction, default geometry only"
