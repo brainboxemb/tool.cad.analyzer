@@ -105,7 +105,7 @@ class RecognitionTests(unittest.TestCase):
                     "targets": ["body"], "profiles": {"type": "all"},
                     "sketch": 2*i, "extent": {"direction": "positive"}},
             }})
-        group, = analyze(data)["groups"]
+        group, = analyze(complete(data))["groups"]
         self.assertEqual(len(group["members"]), 3)
         run, = group["regular_runs"]
         self.assertEqual(run["feature_ids"], [1, 3, 5])
