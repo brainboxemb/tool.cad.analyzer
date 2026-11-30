@@ -8,9 +8,10 @@ Initial research, SolidCraft 0.50.0 / runtime v0.3.8. PRs #2–#8 qualified save
 
 ## Priorities
 
-- #22: align analyzer Pages with the shared Hugo/Hextra visual baseline; qualify rendered desktop/mobile light/dark views and propagate the packaged site through the existing template pin.
+- #25 (first): simplify CI, externalize native runtime configuration, audit Python style and separate analysis, project orchestration and presentation responsibilities. Preserve installed package and consumer contracts. Complete this before #24.
+- #24: optional end-to-end Forge reproduction using the qualified converter, installed dependencies, replay and verification, and the existing model analysis pages. Normal analysis remains independent of Forge.
 
-- #20: integrate qualified generic recognition from the reconstruction experiment into the existing report/context and portable evidence; verify the installed analyzer on the three pinned reconstruction cases. No AI, Forge execution, model-specific rules or additional native inspection calls in the analyzer.
+- #22: align analyzer Pages with the shared Hugo/Hextra visual baseline; qualify rendered desktop/mobile light/dark views and propagate the packaged site through the existing template pin.
 
 - #18: make the analysis and context downloads prominent, package portable analysis evidence, present native construction thumbnails before technical detail and shorten the right-hand section index. Qualify through the external template and model-development consumer.
 
