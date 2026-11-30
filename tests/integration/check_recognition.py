@@ -67,8 +67,16 @@ def _check(name, folder, case):
 
     _, _, _, digest, feature_count = case
     source = folder / "model.sc"
-    manifest = capture(source, folder / "capture")
-    snapshot = report(folder / "capture", folder / "report")
+    if name == "middle-coupler-current":
+        from check_parametric import qualify
+        folder = qualify(source, folder)
+        manifest = json.loads((folder / "capture/capture.json").read_text())
+        snapshot = json.loads((folder / "report/snapshot.json").read_text())
+        reproduction = json.loads((folder / "reproduction/reproduction.json").read_text())
+    else:
+        manifest = capture(source, folder / "capture")
+        snapshot = report(folder / "capture", folder / "report")
+        reproduction = reproduce(source, snapshot, folder / "reproduction")
     assert hashlib.sha256(source.read_bytes()).hexdigest() == digest
     assert snapshot["source"]["sha256"] == digest
     assert len(snapshot["features"]) == feature_count
@@ -89,7 +97,6 @@ def _check(name, folder, case):
             assert any(g["kind"] == kind and len(g["members"]) == 24 for g in groups), result
         runs = [r for g in groups for r in g["regular_runs"]]
         assert sum(abs(r["pitch_mm"] - 10) < 1e-6 for r in runs) >= 5, result
-    reproduction = reproduce(source, snapshot, folder / "reproduction")
     print("REPRODUCTION_CASE", name, json.dumps(reproduction), flush=True)
     assert reproduction["status"] == "pass", reproduction
     assert reproduction["checks_total"] == reproduction["checks_passed"] == 10
@@ -101,9 +108,6 @@ def _check(name, folder, case):
     assert surface["candidate_export"]["source_sha256"] == reproduction["candidate_sha256"]
     assert all(surface[key]["over_tolerance"] == 0 for key in
                ("source_to_candidate", "candidate_to_source"))
-    if name == "middle-coupler-current":
-        from check_parametric import qualify
-        qualify(source, snapshot, folder)
     print("RECOGNITION_CASE", name, json.dumps({
         "groups": [{"kind": g["kind"], "members": len(g["members"]),
                     "runs": g["regular_runs"]} for g in groups],
