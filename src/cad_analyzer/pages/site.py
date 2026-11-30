@@ -11,7 +11,7 @@ from .timeline import gallery, markdown as step_markdown
 
 def initialize_site(out: Path):
     """Copy the packaged Hugo shell to a new output directory."""
-    shutil.copytree(Path(__file__).parent.parent / "site", out)
+    shutil.copytree(Path(__file__).resolve().parents[1] / "site", out)
 
 
 def write_revision(content, folder, owner, revision, source_path, manifest, steps, delta):
@@ -59,10 +59,13 @@ def write_catalog(content, cases, rows, title, source_ref):
     home = ["# Saved-design analyses", "", "Native SolidCraft reports, previews and downloadable evidence.",
             "", f"Source revision: {source_ref or 'not supplied'}", "",
             "| Analysis | Checkpoints | Latest feature count | Hints |", "| --- | ---: | ---: | ---: |"]
+    by_owner = {}
+    for row in rows:
+        by_owner.setdefault(row["analysis"], []).append(row)
     for owner, inputs in cases:
         summary = ["[All analyses](../)", "", "| Checkpoint | Features | Sketches | Hints |",
                    "| --- | ---: | ---: | ---: |"]
-        owner_rows = [row for row in rows if row["analysis"] == owner]
+        owner_rows = by_owner[owner]
         for row in owner_rows:
             revision = row["revision"]
             summary.append(f"| [{label(revision)}]({revision}/) | {row['features']} | {row['sketches']} | {row['hints']} |")
