@@ -8,20 +8,13 @@ from cad_analyzer.project import build_project
 
 
 def qualify(source, folder):
-    """Build the selected checkpoint once and verify its publication evidence."""
+    """Build the checkpoint with automatic selection once and verify its publication evidence."""
     project = folder / "project"
     owner = project / "analysis/middle-coupler/revisions"
     owner.mkdir(parents=True)
     shutil.copyfile(source, owner / "001-baseline.sc")
     site = folder / "site-source"
-    build_project(
-        project, site, forge_reproduction=["middle-coupler"],
-        forge_parameter_reviews={
-            ("middle-coupler", "001-baseline"): {
-                "feature_ids": [15, 18], "diameter_mm": 3.5,
-            },
-        },
-    )
+    build_project(project, site, forge_reproduction=["middle-coupler"])
     data = site / "static/data/middle-coupler/001-baseline"
     root = data / "reproduction"
     review = root / "parametric"
@@ -29,6 +22,8 @@ def qualify(source, folder):
     print("PARAMETRIC_CASE", json.dumps(result), flush=True)
     assert result["status"] == "pass", result
     assert result["proposal"]["feature_ids"] == [15, 18]
+    assert result["test_delta_mm"] == 0.1
+    assert len(result["proposals"]) >= 2
     assert abs(result["proposal"]["default_mm"] - 3.4) < 1e-8
     assert result["baseline_fields"] - result["candidate_fields"] == 1
     assert result["default_reproduction"]["surface_status"] == "pass"
