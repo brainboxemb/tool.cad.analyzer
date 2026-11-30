@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from cad_analyzer.reproduction.parameter_review import review_parameters
+from cad_analyzer.reproduction.parameter_review import review_parameters, select_families
 
 MODULE = "cad_analyzer.reproduction.parameter_review"
 
@@ -30,30 +30,35 @@ class AutomaticReviewTests(unittest.TestCase):
 
     def test_select_largest_family_then_smallest_diameter(self):
         proposals = [
-            {"fields": ["a", "b"], "feature_ids": [1, 2], "default_mm": 1.0},
-            {"fields": ["a", "b", "c"], "feature_ids": [3, 4, 5], "default_mm": 6.0},
-            {"fields": ["a", "b", "c"], "feature_ids": [6, 7, 8], "default_mm": 4.0},
+            {"parameter": "a", "fields": ["a1", "a2"], "feature_ids": [1, 2], "default_mm": 1.0},
+            {"parameter": "b", "fields": ["b1", "b2", "b3"], "feature_ids": [3, 4, 5], "default_mm": 6.0},
+            {"parameter": "c", "fields": ["c1", "c2", "c3"], "feature_ids": [6, 7, 8], "default_mm": 4.0},
         ]
+        def qualify(native, snapshot, baseline, out, result, cli):
+            result["status"] = "pass"
         with patch(MODULE + ".propose_sharing", return_value=proposals), patch(
-            MODULE + ".qualify_shared_diameter", return_value={
-                "status": "pass", "source_sha256": self.digest, "source_unchanged": True,
-            }
-        ) as qualify:
+            MODULE + "._qualify_families", side_effect=qualify
+        ) as qualified:
             result = review_parameters(
                 self.native, self.snapshot, {}, self.baseline, self.out,
             )
-        qualify.assert_called_once_with(
-            self.native, self.snapshot, self.baseline, self.out,
-            feature_ids=[6, 7, 8], diameter_mm=4.1, cli="solidcraft-cli",
-        )
+        qualified.assert_called_once()
         self.assertEqual(result["status"], "pass")
-        self.assertEqual(len(result["proposals"]), 3)
+        self.assertEqual([p["parameter"] for p in result["selected_families"]], ["c", "b", "a"])
         self.assertEqual(result["test_delta_mm"], 0.1)
         self.assertEqual(json.loads((self.out / "review.json").read_text()), result)
 
+    def test_skip_overlapping_families_and_bound_native_work(self):
+        proposals = [
+            {"parameter": str(i), "fields": [f"f{i}", f"f{i+1}"],
+             "feature_ids": [i, i+1], "default_mm": 2.0}
+            for i in range(10)
+        ]
+        self.assertEqual([p["parameter"] for p in select_families(proposals)], ["0", "2", "4", "6"])
+
     def test_no_candidate_does_not_launch_native_replay(self):
         with patch(MODULE + ".propose_sharing", return_value=[]), patch(
-            MODULE + ".qualify_shared_diameter"
+            MODULE + "._qualify_families"
         ) as qualify:
             result = review_parameters(
                 self.native, self.snapshot, {}, self.baseline, self.out,
@@ -67,7 +72,7 @@ class AutomaticReviewTests(unittest.TestCase):
             "status": "unsupported", "source_sha256": self.digest,
         }))
         with patch(MODULE + ".propose_sharing") as propose, patch(
-            MODULE + ".qualify_shared_diameter"
+            MODULE + "._qualify_families"
         ) as qualify:
             result = review_parameters(
                 self.native, self.snapshot, {}, self.baseline, self.out,
@@ -78,9 +83,9 @@ class AutomaticReviewTests(unittest.TestCase):
 
     def test_candidate_failure_does_not_change_baseline(self):
         before = (self.baseline / "reproduction.json").read_bytes()
-        proposal = {"fields": ["a", "b"], "feature_ids": [1, 2], "default_mm": 2.0}
+        proposal = {"parameter": "a", "fields": ["a", "b"], "feature_ids": [1, 2], "default_mm": 2.0}
         with patch(MODULE + ".propose_sharing", return_value=[proposal]), patch(
-            MODULE + ".qualify_shared_diameter", side_effect=RuntimeError("test failure")
+            MODULE + "._qualify_families", side_effect=RuntimeError("test failure")
         ):
             result = review_parameters(
                 self.native, self.snapshot, {}, self.baseline, self.out,
