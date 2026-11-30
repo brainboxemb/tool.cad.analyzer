@@ -30,6 +30,10 @@ def propose_sharing(snapshot: dict, recognition: dict, mapping: dict) -> list:
         if any(member["warning"] or member["operation"] != "cut"
                for member in members):
             continue
+        if any(details[i].get("type_name") != "CylinderFeature"
+               or any(details[i].get(key) for key in ("warning", "error", "suppressed", "rolled_back"))
+               for i in ids):
+            continue
         definitions = [details[i]["definition"] for i in ids]
         first = definitions[0]
         if any(d["operation"] != "cut" or d["axis"] != first["axis"]
@@ -117,4 +121,8 @@ def generate_candidate(source: str, proposal: dict, *, diameter_mm=None) -> str:
         for field in fields:
             line = line.replace("d=self." + field + ",", "d=self." + parameter + ",")
         output.append(line)
-    return "".join(output)
+    return "".join(output).replace(
+        "Generated from native evidence; independent editable feature values, not recovered design intent.",
+        "Review candidate: one shared cylinder diameter; original design intent is not recovered.",
+        1,
+    )
