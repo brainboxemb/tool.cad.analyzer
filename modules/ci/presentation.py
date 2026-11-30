@@ -16,6 +16,11 @@ def main():
     _run(sys.executable, "tests/integration/check_site.py", "build/site")
     _run(sys.executable, "tests/integration/check_wall_hook.py", "build/site/data/wall-hook/model")
     _run(sys.executable, "tests/integration/check_middle_coupler.py", "build/site/data/middle-coupler/model")
+    review_source = ROOT / "build/recognition-cases/middle-coupler-current/site-source"
+    review_site = ROOT / "build/parameter-review-site"
+    _run("hugo", "--source", str(review_source), "--destination", str(review_site),
+         "--baseURL", "https://example.invalid/review/")
+    _run(sys.executable, "tests/integration/check_parametric_site.py", str(review_site))
     _run(sys.executable, "-m", "playwright", "install", "--with-deps", "chromium")
     _run(sys.executable, "tests/integration/check_style.py", "build/site", "build/style-screenshots")
 
