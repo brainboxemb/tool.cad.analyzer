@@ -8,7 +8,7 @@ Initial research, SolidCraft 0.50.0 / runtime v0.3.8. PRs #2–#8 qualified save
 
 ## Priorities
 
-- #32 (first): qualify scalar provenance and a separately generated review candidate sharing one explicitly selected cylinder-cut diameter family. Native gate on current Middle Coupler features 15/18: default verification and controlled diameter 3.4 to 3.5 mm edit. Preserve independent baseline; qualify the reusable review stage and Pages/ZIP evidence, then propagate explicit revision-specific selection through the template and real consumer. Do not equate equal values with design intent.
+- #32 (first): qualify automatic parameter improvement and the separate default/edited replay using the existing forge_reproduction flag only. Current Middle Coupler features 15/18 and diameter 3.4 to 3.5 mm are expected native test results, not user configuration. Publish proposals and qualified evidence; no_candidate is a valid result. Keep the first trial bounded to one family, then extend to useful multi-family/profile/pattern simplification. Adopt the qualified pin in template and real consumer without extra owner settings.
 
 - #22: align analyzer Pages with the shared Hugo/Hextra visual baseline; qualify rendered desktop/mobile light/dark views and propagate the packaged site through the existing template pin.
 
