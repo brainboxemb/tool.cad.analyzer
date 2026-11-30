@@ -123,6 +123,27 @@ def generate_candidate(source: str, proposal: dict, *, diameter_mm=None) -> str:
         output.append(line)
     return "".join(output).replace(
         "Generated from native evidence; independent editable feature values, not recovered design intent.",
-        "Review candidate: one shared cylinder diameter; original design intent is not recovered.",
+        "Review candidate: shared cylinder diameters; original design intent is not recovered.",
         1,
     )
+
+
+def generate_combined_candidate(source: str, proposals, *, edits=None) -> str:
+    """Combine independent families; each edit is keyed by a shared parameter."""
+    edits = dict(edits or {})
+    names, fields, features = set(), set(), set()
+    for proposal in proposals:
+        name = proposal["parameter"]
+        members = set(proposal["fields"])
+        ids = set(proposal["feature_ids"])
+        if name in names or fields & members or features & ids:
+            raise ValueError("Overlapping sharing families")
+        names.add(name)
+        fields.update(members)
+        features.update(ids)
+    if not edits.keys() <= names:
+        raise ValueError("Edit must name a selected shared parameter")
+    for proposal in proposals:
+        source = generate_candidate(source, proposal,
+                                    diameter_mm=edits.get(proposal["parameter"]))
+    return source
