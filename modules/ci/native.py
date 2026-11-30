@@ -6,6 +6,7 @@ import sys
 from zipfile import ZipFile
 
 from runtime import load_runtime
+from reproduction import build_reproduction_wheels
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -34,9 +35,6 @@ def main():
     _python("modules/smoke/fetch_catalog.py", "wall-hook", "build/wall-hook/model.sc")
     _python("modules/smoke/fetch_catalog.py", "hub75-frame-coupler-middle", "build/middle-coupler/model.sc")
     _python("examples/smoke-project/stage.py", "build", "build/smoke-project")
-    _native(image, "python", "-m", "cad_analyzer.cli", "build", "build/smoke-project",
-            "--out", "build/site-source", "--title", "CAD Analyzer smoke project",
-            "--source-ref", os.environ.get("GITHUB_SHA", "local"), "--step-previews", "wall-hook")
     _qualify_wheel(image)
 
 
@@ -51,9 +49,10 @@ def _qualify_wheel(image):
         names = wheel.namelist()
         if "cad_analyzer/probe.py" in names or any(name.startswith("modules/") for name in names):
             raise ValueError("Repository-only qualification code leaked into the public wheel")
+    build_reproduction_wheels(ROOT, ROOT / "build/wheels")
     _run("docker", "run", "--rm", "--pull=never", "-v", f"{ROOT}:/workspace",
-         "-w", "/tmp", image, "python", "/workspace/modules/ci/installed.py",
-         f"/workspace/build/wheels/{wheels[0].name}")
+         "-w", "/tmp", "-e", f"GITHUB_SHA={os.environ.get('GITHUB_SHA', 'local')}",
+         image, "python", "/workspace/modules/ci/installed.py")
 
 
 def _native(image, *args):
