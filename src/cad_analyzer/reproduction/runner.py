@@ -34,9 +34,9 @@ def reproduce(native: Path, snapshot: dict, out: Path, *, cli="solidcraft-cli",
     }
     try:
         source, mapping = translate(snapshot)
-        proposals = propose_sharing(snapshot, analyze(snapshot), mapping)
-        mapping["sharing_proposals"] = proposals
         if shared_diameter_features:
+            proposals = propose_sharing(snapshot, analyze(snapshot), mapping)
+            mapping["sharing_proposals"] = proposals
             selected = sorted(shared_diameter_features)
             matches = [p for p in proposals if p["feature_ids"] == selected]
             if len(matches) != 1:
