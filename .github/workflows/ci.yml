@@ -47,6 +47,13 @@ jobs:
           python3 modules/smoke/fetch_catalog.py hub75-frame-coupler-middle build/middle-coupler/model.sc
           python3 examples/smoke-project/stage.py build build/smoke-project
           docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python -m cad_analyzer.cli build build/smoke-project --out build/site-source --title "CAD Analyzer smoke project" --source-ref "$GITHUB_SHA" --step-previews wall-hook
+      - name: Qualify installed recognition on reconstruction inputs
+        run: |
+          image=ghcr.io/brainboxemb/cad-solidcraft:v0.3.8
+          python3 tests/integration/check_recognition.py fetch build/recognition-cases
+          chmod -R a+rwX build/recognition-cases
+          python3 -m pip wheel --no-deps --wheel-dir build/wheels .
+          docker run --rm --pull=never -v "$PWD:/workspace" -w /tmp "$image" sh -ec 'python -m pip install --no-deps --target /tmp/analyzer /workspace/build/wheels/cad_analyzer-*.whl && PYTHONPATH=/tmp/analyzer python /workspace/tests/integration/check_recognition.py check /workspace/build/recognition-cases'
       - name: Build and verify public presentation
         run: |
           sudo chown -R "$(id -u):$(id -g)" build/site-source
@@ -70,3 +77,5 @@ jobs:
             build/assembly/
             build/smoke-project/
             build/runtime-image.json
+            build/recognition-cases/*/capture/
+            build/recognition-cases/*/report/
