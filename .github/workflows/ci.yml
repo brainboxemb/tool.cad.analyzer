@@ -37,6 +37,8 @@ jobs:
           extended: true
       - name: Install CI-only dependencies
         run: python -m pip install -r modules/ci/requirements.txt
+      - name: Check runtime configuration
+        run: python modules/ci/test_runtime.py
       - name: Native acceptance
         run: python modules/ci/native.py
       - name: Render and verify Pages
