@@ -25,7 +25,7 @@ class ContextTests(unittest.TestCase):
             "parameters": [{"name": "x", "expression": "y*2", "value": 4}], "parameter_cycles": [],
             "components": [], "bodies": [],
         }
-        with patch("cad_analyzer.design_context.inventory", return_value={}), patch("cad_analyzer.design_context.observations", return_value=[]):
+        with patch("cad_analyzer.reporting.context.inventory", return_value={}), patch("cad_analyzer.reporting.context.observations", return_value=[]):
             md = render_context(snapshot, [])
         blocks = [json.loads(b) for b in re.findall(r"~~~json\n(.*?)\n~~~", md, re.S)]
         self.assertIn(feature, blocks)

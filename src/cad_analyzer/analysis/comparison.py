@@ -3,48 +3,9 @@ from __future__ import annotations
 
 import math
 
-from .model import indexed
+from ..model import indexed
 from .rules import repeated_cut_hints
 from .assembly import inventory
-
-
-def changes(before, after, key):
-    old, new = indexed(before, key), indexed(after, key)
-    added = [i for i in new if i not in old]
-    removed = [i for i in old if i not in new]
-    modified = []
-    for identity in old:
-        if identity in new:
-            a, b = old[identity], new[identity]
-            fields = {}
-            for field in sorted(a.keys() | b.keys()):
-                # Distinguish an absent field from a captured null value.
-                if (field in a) != (field in b) or a.get(field) != b.get(field):
-                    fields[field] = {"before": a.get(field), "after": b.get(field),
-                                     "before_present": field in a, "after_present": field in b}
-            if fields:
-                modified.append({"identity": identity, "fields": fields})
-    return {"added": added, "removed": removed, "modified": modified}
-
-
-def feature_rows(snapshot):
-    rows = []
-    for item in snapshot["features"]:
-        row = dict(item["summary"])
-        for flag in ("suppressed", "rolled_back"):
-            row.setdefault(flag, False)  # Omitted false is the native timeline summary contract.
-        rows.append(row)
-    return rows
-
-
-def measurement_equal(a, b):
-    if isinstance(a, (int, float)) and not isinstance(a, bool) and isinstance(b, (int, float)) and not isinstance(b, bool):
-        return math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-8)
-    if isinstance(a, dict) and isinstance(b, dict):
-        return a.keys() == b.keys() and all(measurement_equal(a[k], b[k]) for k in a)
-    if isinstance(a, list) and isinstance(b, list):
-        return len(a) == len(b) and all(measurement_equal(x, y) for x, y in zip(a, b))
-    return a == b
 
 
 def compare(before, after):
@@ -114,3 +75,42 @@ def hints(snapshot):
                                "entity": {"kind": "feature", "id": row["id"], "name": row["name"]},
                                "message": str(row[key]), "evidence": item["evidence"], "confidence": "observed"})
     return result + repeated_cut_hints(snapshot)
+
+
+def changes(before, after, key):
+    old, new = indexed(before, key), indexed(after, key)
+    added = [i for i in new if i not in old]
+    removed = [i for i in old if i not in new]
+    modified = []
+    for identity in old:
+        if identity in new:
+            a, b = old[identity], new[identity]
+            fields = {}
+            for field in sorted(a.keys() | b.keys()):
+                # Distinguish an absent field from a captured null value.
+                if (field in a) != (field in b) or a.get(field) != b.get(field):
+                    fields[field] = {"before": a.get(field), "after": b.get(field),
+                                     "before_present": field in a, "after_present": field in b}
+            if fields:
+                modified.append({"identity": identity, "fields": fields})
+    return {"added": added, "removed": removed, "modified": modified}
+
+
+def feature_rows(snapshot):
+    rows = []
+    for item in snapshot["features"]:
+        row = dict(item["summary"])
+        for flag in ("suppressed", "rolled_back"):
+            row.setdefault(flag, False)  # Omitted false is the native timeline summary contract.
+        rows.append(row)
+    return rows
+
+
+def measurement_equal(a, b):
+    if isinstance(a, (int, float)) and not isinstance(a, bool) and isinstance(b, (int, float)) and not isinstance(b, bool):
+        return math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-8)
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(measurement_equal(a[k], b[k]) for k in a)
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(measurement_equal(x, y) for x, y in zip(a, b))
+    return a == b
