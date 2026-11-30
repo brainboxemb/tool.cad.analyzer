@@ -90,6 +90,20 @@ def _render_review(root, prefix):
     if "baseline_fields" in review:
         lines += ["", f"Scalar fields: {review['baseline_fields']} → {review['candidate_fields']}.",
                   "", "Matching native expressions support these proposals; original design intent is not proven."]
+    series = review.get("profile_series", [])
+    if series:
+        lines += ["", "### Progressive profile compaction", "",
+                  "Measured affine profile sequences are emitted as ordinary Forge loops. "
+                  "The original sketch/extrusion count and operation order are retained."]
+        if "baseline_lines" in review:
+            lines += ["", f"Source lines: {review['baseline_lines']} → {review['candidate_lines']}."]
+        lines += ["", "| Sections | Plane | Offset step (mm) | Extrusion (mm) | Maximum fit residual (mm) |",
+                  "| ---: | --- | ---: | ---: | ---: |"]
+        for run in series:
+            lines.append(f"| {run['count']} | {cell(run['plane'])} | {run['offset_step_mm']:.9g} | "
+                         f"{run['distance_mm']:.9g} | {run['maximum_fit_residual_mm']:.6g} |")
+        lines += ["", f"Default geometry: **{cell(review.get('profile_default_geometry', 'not verified'))}**. "
+                  "Profile dimension/count edits have not been qualified; the measured law is not recovered intent."]
     default = review.get("default_reproduction", {})
     if default:
         lines += ["", f"Default geometry: **{cell(default['status'])}**."]
