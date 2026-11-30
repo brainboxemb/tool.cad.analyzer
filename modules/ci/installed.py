@@ -1,17 +1,24 @@
-"""Qualify the installed wheel outside the source tree in the native container."""
+"""Qualify installed packages outside the source tree in the native container."""
 import os
+from pathlib import Path
 import subprocess
 import sys
 
 
 def main():
-    """Install exactly the supplied wheel and execute native recognition checks."""
+    """Install pinned wheels, qualify original cases, and build the smoke site."""
     target = "/tmp/analyzer"
-    subprocess.run([sys.executable, "-m", "pip", "install", "--no-deps", "--target",
-                    target, sys.argv[1]], check=True)
+    wheels = sorted(Path("/workspace/build/wheels").glob("*.whl"))
+    subprocess.run([sys.executable, "-m", "pip", "install", "--target", target,
+                    *map(str, wheels)], check=True)
     env = dict(os.environ, PYTHONPATH=target)
     subprocess.run([sys.executable, "/workspace/tests/integration/check_recognition.py",
                     "check", "/workspace/build/recognition-cases"], env=env, check=True)
+    subprocess.run([sys.executable, "-m", "cad_analyzer.cli", "build",
+                    "/workspace/build/smoke-project", "--out", "/workspace/build/site-source",
+                    "--title", "CAD Analyzer smoke project", "--source-ref",
+                    os.environ.get("GITHUB_SHA", "local"), "--step-previews", "wall-hook",
+                    "--forge-reproduction", "wall-hook"], env=env, check=True)
 
 
 if __name__ == "__main__":
