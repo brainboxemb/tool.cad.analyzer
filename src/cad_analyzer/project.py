@@ -9,8 +9,9 @@ from .adapters.solidcraft import capture, sha256, write_json
 from .analysis import compare
 from .model import read_json
 from .reporting import report
-from .adapters.solidcraft_previews import preview, preview_steps
-from .pages.site import initialize_site, write_revision, write_catalog, page, label
+from .adapters.solidcraft_previews import preview as preview, preview_steps
+from .pages.site import initialize_site, write_revision, write_catalog
+from .pages.site import page as page, label as label
 from .pages.timeline import markdown as step_markdown
 from .downloads import package_analysis
 
@@ -19,6 +20,7 @@ REVISION = re.compile(r"([0-9]{3})-[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
 def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD Analysis", source_ref=None, step_previews=()):
+    """Build analysis evidence and delegate presentation for saved designs."""
     project, out = project.resolve(strict=True), out.resolve()
     cases = discover(project)
     selected = set(step_previews)
