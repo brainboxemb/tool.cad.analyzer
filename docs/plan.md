@@ -8,8 +8,7 @@ Initial research, SolidCraft 0.50.0 / runtime v0.3.8. PRs #2–#8 qualified save
 
 ## Priorities
 
-- #36/#38: combined parameter and progressive profile improvements are qualified and adopted by the template and real consumer; confirm durable consumer publication.
-- #40 (next): qualify reflected profile reuse with complete curve geometry, original feature history and independent default/edit verification. No extra owner configuration; publish through the existing template pin.
+- #40/#42 (first): qualify reflected profile reuse across independent native design families before merging; keep model-specific expectations in fixtures. Publish the qualified result through the existing template pin. Do not add optimizer rules until cross-model qualification passes.
 
 - #22: align analyzer Pages with the shared Hugo/Hextra visual baseline; qualify rendered desktop/mobile light/dark views and propagate the packaged site through the existing template pin.
 
