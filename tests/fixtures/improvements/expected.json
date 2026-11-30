@@ -1,0 +1,26 @@
+{
+  "drilled-plate": {
+    "diameter_families": 1,
+    "diameter_counts": [
+      3
+    ],
+    "progressive_counts": [],
+    "mirrored_counts": []
+  },
+  "mirrored-reliefs": {
+    "diameter_families": 0,
+    "diameter_counts": [],
+    "progressive_counts": [],
+    "mirrored_counts": [
+      3
+    ]
+  },
+  "progressive-boss": {
+    "diameter_families": 0,
+    "diameter_counts": [],
+    "progressive_counts": [
+      5
+    ],
+    "mirrored_counts": []
+  }
+}
