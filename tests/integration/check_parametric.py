@@ -1,19 +1,31 @@
-"""Exercise the reusable review stage on the actual current Middle Coupler."""
+"""Exercise the actual project API on the current Middle Coupler."""
+import hashlib
 import json
+import shutil
 from zipfile import ZipFile
 
-from cad_analyzer.pages.reproduction import render_reproduction
-from cad_analyzer.reporting.downloads import package_analysis
-from cad_analyzer.reproduction.parameter_review import qualify_shared_diameter
+from cad_analyzer.project import build_project
 
 
-def qualify(source, snapshot, folder):
-    """Check default and edited geometry plus the portable publication evidence."""
-    root = folder / "reproduction"
-    out = root / "parametric"
-    result = qualify_shared_diameter(
-        source, snapshot, root, out, feature_ids=(15, 18), diameter_mm=3.5,
+def qualify(source, folder):
+    """Build the selected checkpoint once and verify its publication evidence."""
+    project = folder / "project"
+    owner = project / "analysis/middle-coupler/revisions"
+    owner.mkdir(parents=True)
+    shutil.copyfile(source, owner / "001-baseline.sc")
+    site = folder / "site-source"
+    build_project(
+        project, site, forge_reproduction=["middle-coupler"],
+        forge_parameter_reviews={
+            ("middle-coupler", "001-baseline"): {
+                "feature_ids": [15, 18], "diameter_mm": 3.5,
+            },
+        },
     )
+    data = site / "static/data/middle-coupler/001-baseline"
+    root = data / "reproduction"
+    review = root / "parametric"
+    result = json.loads((review / "review.json").read_text())
     print("PARAMETRIC_CASE", json.dumps(result), flush=True)
     assert result["status"] == "pass", result
     assert result["proposal"]["feature_ids"] == [15, 18]
@@ -22,17 +34,18 @@ def qualify(source, snapshot, folder):
     assert result["default_reproduction"]["surface_status"] == "pass"
     assert result["source_unchanged"]
     assert result["edit"]["observed_radii_mm"] == [1.75, 1.75]
-    baseline = json.loads((root / "reproduction.json").read_text())
-    text = render_reproduction(folder, "../../../data/current/model/", baseline)
+    rows = json.loads((site / "static/data/project.json").read_text())["analyses"]
+    assert len(rows) == 1 and rows[0]["forge_parameter_review"] == "pass"
+    assert rows[0]["forge_reproduction"] == "pass"
+    assert rows[0]["sha256"] == hashlib.sha256(source.read_bytes()).hexdigest()
+    text = (site / "content/analysis/middle-coupler/001-baseline-reproduction/index.md").read_text()
     assert "Parametric review candidate" in text
     assert "Controlled diameter edit" in text
     assert "cut_15_18_diameter" in text
     assert "parametric/default/model.py" in text
     assert "parametric/edit/model.sc" in text
-    # This fixture does not have a separate original preview. Use the existing
-    # baseline reproduction preview only to exercise the portable archive.
-    (folder / "preview.png").write_bytes((root / "preview.png").read_bytes())
-    with ZipFile(package_analysis(folder)) as archive:
+    with ZipFile(data / "analysis.zip") as archive:
         for path in ("review.json", "default/model.py", "edit/model.py"):
-            assert archive.read("reproduction/parametric/" + path) == (out / path).read_bytes()
+            assert archive.read("reproduction/parametric/" + path) == (review / path).read_bytes()
         assert not any(name.endswith(".sc") for name in archive.namelist())
+    return data
