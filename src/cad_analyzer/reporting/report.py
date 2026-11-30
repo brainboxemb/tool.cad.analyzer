@@ -10,7 +10,7 @@ from ..analysis.recognition import analyze
 from .recognition import summary_lines
 from ..analysis.assembly import inventory
 from .context import render_context
-from .construction import construction_outline
+from .construction import cell, construction_outline
 from .sketch_view import write_sketches
 
 
@@ -116,7 +116,3 @@ def render(snapshot, recommendations, diagrams=None, recognition=None):
         lines.append("No hints from the currently implemented rules.")
     lines += ["", "## Scope", "", "Raw evidence is in the capture response files. Response indexes are zero-based global indexes; snapshot.json coverage.evidence_files maps each index to its file and local index. Feature details not requested are unknown. This report does not reconstruct user actions or verify geometric equivalence.", ""]
     return "\n".join(lines)
-
-
-def cell(value):
-    return str(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("|", "&#124;").replace("\n", " ").replace("\r", " ")
