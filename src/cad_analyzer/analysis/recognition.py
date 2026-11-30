@@ -5,6 +5,7 @@ from math import isfinite
 import re
 
 from .placement_expressions import evaluate
+from ..model import feature_component
 
 
 def analyze(snapshot):
@@ -31,7 +32,7 @@ def analyze(snapshot):
         if kind not in ("ExtrudeFeature", "CylinderFeature", "ConeFeature"):
             continue
         try:
-            key, row = _describe(d, sketches, params, positions)
+            key, row = _describe(d, sketches, params, positions, snapshot.get("components", []))
         except (ValueError, KeyError, TypeError, IndexError, OverflowError) as exc:
             skipped.append({"feature_id": d["id"], "reason": str(exc), "evidence": evidence[d["id"]]})
             continue
@@ -123,7 +124,8 @@ def _profile(sketch):
     return (x, y, signature), world
 
 
-def _describe(detail, sketches, params, positions):
+def _describe(detail, sketches, params, positions, components):
+    owner = feature_component(detail, components)
     definition = detail["definition"]
     kind = detail["type_name"]
     operation = definition["operation"]
@@ -170,10 +172,10 @@ def _describe(detail, sketches, params, positions):
         if shape not in ((1, 0, 0), (0, 1, 0), (0, 0, 1), (-1, 0, 0), (0, -1, 0), (0, 0, -1)):
             raise ValueError("Unsupported primitive axis")
         location = _vector([evaluate(v, params) for v in definition["base"]], 3)
-    key = json.dumps((kind, definition["component"], targets, operation, dimensions, shape),
+    key = json.dumps((kind, owner, targets, operation, dimensions, shape),
                      sort_keys=True)
     row = {"feature_id": detail["id"], "name": detail["name"], "kind": kind,
-           "component": definition["component"],
+           "component": owner,
            "history_index": positions[detail["id"]], "sketch_id": sketch_id,
            "position": location, "operation": operation, "target": targets[0],
            "warning": detail.get("warning"), "inputs": inputs,
