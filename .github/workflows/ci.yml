@@ -24,6 +24,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
       - uses: actions/setup-go@v5
         with:
           go-version: '1.25'
@@ -32,41 +35,14 @@ jobs:
         with:
           hugo-version: '0.169.0'
           extended: true
-      - name: Run pinned native probe
-        run: |
-          image=ghcr.io/brainboxemb/cad-solidcraft:v0.3.8
-          docker pull "$image"
-          mkdir -p build
-          chmod 777 build
-          docker image inspect "$image" > build/runtime-image.json
-          docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python -m cad_analyzer.probe --out build/probe
-          PYTHONPATH=src python3 tests/integration/check_plate.py build/probe build/report
-          docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python tests/integration/check_patterns.py build/patterns
-          docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python tests/integration/check_assembly.py build/assembly
-          PYTHONPATH=src python3 tests/integration/check_auto.py build
-          python3 modules/smoke/fetch_catalog.py wall-hook build/wall-hook/model.sc
-          python3 modules/smoke/fetch_catalog.py hub75-frame-coupler-middle build/middle-coupler/model.sc
-          python3 examples/smoke-project/stage.py build build/smoke-project
-          docker run --rm --pull=never -v "$PWD:/workspace" -w /workspace -e PYTHONPATH=/workspace/src "$image" python -m cad_analyzer.cli build build/smoke-project --out build/site-source --title "CAD Analyzer smoke project" --source-ref "$GITHUB_SHA" --step-previews wall-hook
-      - name: Qualify installed recognition on reconstruction inputs
-        run: |
-          image=ghcr.io/brainboxemb/cad-solidcraft:v0.3.8
-          python3 tests/integration/check_recognition.py fetch build/recognition-cases
-          chmod -R a+rwX build/recognition-cases
-          python3 -m pip wheel --no-deps --wheel-dir build/wheels .
-          docker run --rm --pull=never -v "$PWD:/workspace" -w /tmp "$image" sh -ec 'python -m pip install --no-deps --target /tmp/analyzer /workspace/build/wheels/cad_analyzer-*.whl && PYTHONPATH=/tmp/analyzer python /workspace/tests/integration/check_recognition.py check /workspace/build/recognition-cases'
-      - name: Build and verify public presentation
-        run: |
-          sudo chown -R "$(id -u):$(id -g)" build/site-source
-          hugo --source build/site-source --destination "$PWD/build/site" --baseURL "https://brainboxemb.github.io/tool.cad.analyzer/"
-          python3 tests/integration/check_site.py build/site
-          python3 tests/integration/check_wall_hook.py build/site/data/wall-hook/model
-          python3 tests/integration/check_middle_coupler.py build/site/data/middle-coupler/model
-      - name: Check rendered Pages styling
-        run: |
-          python3 -m pip install playwright==1.56.0
-          python3 -m playwright install --with-deps chromium
-          python3 tests/integration/check_style.py build/site build/style-screenshots
+      - name: Install CI-only dependencies
+        run: python -m pip install -r modules/ci/requirements.txt
+      - name: Check runtime configuration
+        run: python modules/ci/test_runtime.py
+      - name: Native acceptance
+        run: python modules/ci/native.py
+      - name: Render and verify Pages
+        run: python modules/ci/presentation.py
       - uses: actions/upload-artifact@v7
         if: always()
         with:

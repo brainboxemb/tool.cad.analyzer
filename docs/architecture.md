@@ -51,3 +51,9 @@ The primary report is a reading-first construction guide, with measured design o
 ## Optional timeline views
 
 An opt-in owner selection generates native images of successive timeline prefixes using disposable in-memory rollback and temporary saved checkpoints. This does not reconstruct the original edit chronology. Never mutate the input or advance past its saved history marker; distinguish suppressed and rolled-back entries. Keep native request/response evidence, manifest and PNGs; discard intermediate .sc files. Empty states may not have a drawable solid, and sketch views remain separate. Use existing build-data publication.
+
+## Responsibility cleanup (#25)
+
+Repository CI execution belongs in `modules/ci/`: `native.py` owns native acceptance, `installed.py` runs the isolated wheel gate, `presentation.py` qualifies rendered Pages, and `runtime.py` validates the root `runtime.yml` selection. These modules are not included in the public wheel. Workflow YAML declares runner setup, actions, entrypoints and artifact transfer only. Adapter-supported engine versions remain a compatibility contract; the runtime configuration selects the engine/image and must match it.
+
+Next separate actual public package responsibilities: adapters acquire native evidence, analysis derives facts and candidates, project orchestration selects and processes saved designs, and presentation owns Markdown reports, Hugo source, page links and downloadable evidence. Keep the existing public CLI and consumer imports during the split; do not create an extra facade hierarchy. Move native probe/fixture creation out of the public distribution after reviewing its documented command. Preserve tests, output schemas and routes. Use the shared Python style, not ad hoc ordering. Forge reproduction (#24) follows these boundaries after cleanup.

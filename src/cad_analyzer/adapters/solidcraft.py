@@ -38,13 +38,6 @@ def sha256(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest() if hasattr(hashlib, "file_digest") else _stream_hash(stream)
 
 
-def _stream_hash(stream) -> str:
-    digest = hashlib.sha256()
-    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-        digest.update(chunk)
-    return digest.hexdigest()
-
-
 def run_cli(cli: str, args: list[str], *, timeout: int = 120) -> subprocess.CompletedProcess:
     try:
         return subprocess.run([cli, *args], capture_output=True, text=True, timeout=timeout, check=True)
@@ -61,22 +54,6 @@ def check_version(cli: str) -> str:
     if not re.search(r"(?<![\w.])" + re.escape(VERSION) + r"(?![\w.\-+])", value):
         raise ValueError(f"Expected SolidCraft {VERSION}; got {value!r}")
     return value
-
-
-def _batch(model, out, cli, requests, *, stem=""):
-    request_file = out / (stem + "requests.json")
-    result_file = out / (stem + "responses.json")
-    write_json(request_file, {"commands": requests})
-    result = run_cli(cli, ["run", str(request_file), "--in", str(model),
-                           "--param-check", "strict", "--results", "--json-out",
-                           str(result_file), "--quiet"])
-    (out / (stem + "stdout.txt")).write_text(result.stdout, encoding="utf-8")
-    (out / (stem + "stderr.txt")).write_text(result.stderr, encoding="utf-8")
-    raw = json.loads(result_file.read_text(encoding="utf-8"))
-    if not isinstance(raw, list) or len(raw) != len(requests) or not all(isinstance(row, dict) for row in raw):
-        raise ValueError("Native request/response count or shape mismatch")
-    return raw, {"requests": request_file.name, "responses": result_file.name,
-                 "request_count": len(requests)}
 
 
 def discover_details(document):
@@ -136,3 +113,24 @@ def capture(model: Path, out: Path, *, cli="solidcraft-cli", features=None, sket
     except Exception as exc:
         write_json(out / "failure.json", {"error": str(exc), "source_sha256": before})
         raise
+
+def _stream_hash(stream) -> str:
+    digest = hashlib.sha256()
+    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+        digest.update(chunk)
+    return digest.hexdigest()
+
+def _batch(model, out, cli, requests, *, stem=""):
+    request_file = out / (stem + "requests.json")
+    result_file = out / (stem + "responses.json")
+    write_json(request_file, {"commands": requests})
+    result = run_cli(cli, ["run", str(request_file), "--in", str(model),
+                           "--param-check", "strict", "--results", "--json-out",
+                           str(result_file), "--quiet"])
+    (out / (stem + "stdout.txt")).write_text(result.stdout, encoding="utf-8")
+    (out / (stem + "stderr.txt")).write_text(result.stderr, encoding="utf-8")
+    raw = json.loads(result_file.read_text(encoding="utf-8"))
+    if not isinstance(raw, list) or len(raw) != len(requests) or not all(isinstance(row, dict) for row in raw):
+        raise ValueError("Native request/response count or shape mismatch")
+    return raw, {"requests": request_file.name, "responses": result_file.name,
+                 "request_count": len(requests)}
