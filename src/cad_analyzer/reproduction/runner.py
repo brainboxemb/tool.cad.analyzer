@@ -45,6 +45,7 @@ def reproduce(native: Path, snapshot: dict, out: Path, *, cli="solidcraft-cli",
             source = generate_candidate(source, proposal)
             mapping["selected_sharing"] = proposal
             result["shared_diameter"] = proposal
+            result["edit_qualification"] = "not_tested"
             result["scope"] += "; selected parameter sharing requires edit qualification"
         model = out / "model.py"
         model.write_text(source, encoding="utf-8")
