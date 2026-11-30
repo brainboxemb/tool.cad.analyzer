@@ -20,6 +20,8 @@ def main():
     detail = (site / "analysis/middle-coupler/001-baseline-reproduction/index.html").read_text()
     assert "Parametric review candidate" in detail
     assert "Controlled diameter edit" in detail
+    assert "Progressive profile compaction" in detail
+    assert "slice_index" in detail
     assert "cut_15_18_diameter" in detail
     with ZipFile(data / "analysis.zip") as archive:
         for path in ("review.json", "default/model.py", "edit/model.py",
