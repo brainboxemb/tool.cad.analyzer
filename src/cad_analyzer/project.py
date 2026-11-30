@@ -15,13 +15,13 @@ from .pages.site import page as page, label as label
 from .pages.timeline import markdown as step_markdown
 from .reporting.downloads import package_analysis
 from .reproduction.runner import reproduce
-from .reproduction.parameter_review import qualify_shared_diameter
+from .reproduction.parameter_review import review_parameters
 
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 REVISION = re.compile(r"([0-9]{3})-[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
-def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD Analysis", source_ref=None, step_previews=(), forge_reproduction=(), forge_parameter_reviews=None):
+def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD Analysis", source_ref=None, step_previews=(), forge_reproduction=()):
     """Build analysis evidence and delegate presentation for saved designs."""
     project, out = project.resolve(strict=True), out.resolve()
     cases = discover(project)
@@ -31,14 +31,6 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
     reproduction_owners = set(forge_reproduction)
     if not reproduction_owners <= {owner for owner, _ in cases}:
         raise ValueError("Unknown Forge reproduction owner")
-    reviews = dict(forge_parameter_reviews or {})
-    valid_reviews = {(owner, revision) for owner, inputs in cases
-                     if owner in reproduction_owners for revision, _ in inputs}
-    if not reviews.keys() <= valid_reviews:
-        raise ValueError("Parameter reviews require an explicit reproduced checkpoint")
-    for selection in reviews.values():
-        if not isinstance(selection, dict) or set(selection) != {"feature_ids", "diameter_mm"}:
-            raise ValueError("Expected feature_ids and diameter_mm for a parameter review")
     if out == project or out.is_relative_to(project / "analysis"):
         raise ValueError("Output must be outside the analysis input tree")
     if out.exists():
@@ -68,11 +60,10 @@ def build_project(project: Path, out: Path, *, cli="solidcraft-cli", title="CAD 
             reproduction = (reproduce(native, snap, folder / "reproduction", cli=cli)
                             if owner in reproduction_owners else None)
             review = None
-            if (owner, revision) in reviews:
-                review = qualify_shared_diameter(
-                    native, snap, folder / "reproduction",
-                    folder / "reproduction/parametric", cli=cli,
-                    **reviews[(owner, revision)],
+            if reproduction is not None:
+                review = review_parameters(
+                    native, snap, read_json(folder / "report/recognition.json"),
+                    folder / "reproduction", folder / "reproduction/parametric", cli=cli,
                 )
             if sha256(native) != digest or sha256(source) != digest:
                 raise RuntimeError("Source changed during project build")
