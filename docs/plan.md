@@ -8,9 +8,7 @@ Initial research, SolidCraft 0.50.0 / runtime v0.3.8. PRs #2–#8 qualified save
 
 ## Priorities
 
-- #32 (first): qualify scalar provenance and a separately generated review candidate sharing one explicitly selected cylinder-cut diameter family. Native gate on current Middle Coupler features 15/18: default verification and controlled diameter 3.4 to 3.5 mm edit. Preserve independent baseline; publish candidate and edit evidence in a later qualified consumer step. Do not equate equal values with design intent.
-
-- #24 (final publication check): qualify deterministic Forge reproduction with the three pinned experiment cases and existing Wall Hook Pages; use the installed optional Forge and verification dependencies. Qualify independent surface verification through the verification owner, then propagate exact analyzer/verification pins to the template and real model-development. No automatic AI or semantic optimization. Normal analysis stays dependency-free.
+- #32 (first): qualify scalar provenance and a separately generated review candidate sharing one explicitly selected cylinder-cut diameter family. Native gate on current Middle Coupler features 15/18: default verification and controlled diameter 3.4 to 3.5 mm edit. Preserve independent baseline; qualify the reusable review stage and Pages/ZIP evidence, then propagate explicit revision-specific selection through the template and real consumer. Do not equate equal values with design intent.
 
 - #22: align analyzer Pages with the shared Hugo/Hextra visual baseline; qualify rendered desktop/mobile light/dark views and propagate the packaged site through the existing template pin.
 
