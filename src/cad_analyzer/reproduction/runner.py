@@ -10,10 +10,12 @@ from .comparison import compare
 from .converter import Unsupported, translate
 from .surface import verify_surfaces
 from .parametric import generate_combined_candidate, propose_sharing
+from .profile_series import compact_profiles
 
 
 def reproduce(native: Path, snapshot: dict, out: Path, *, cli="solidcraft-cli",
-              shared_diameter_features=(), shared_diameter_proposals=()) -> dict:
+              shared_diameter_features=(), shared_diameter_proposals=(),
+              compact_profile_series=False) -> dict:
     """Preserve the source and record explicit reproduction status and evidence.
 
     Forge and the verification library are optional installed dependencies.
@@ -51,6 +53,11 @@ def reproduce(native: Path, snapshot: dict, out: Path, *, cli="solidcraft-cli",
             result["selected_families"] = families
             result["edit_qualification"] = "not_tested"
             result["scope"] += "; selected parameter sharing requires edit qualification"
+        if compact_profile_series:
+            source, series = compact_profiles(source, snapshot, mapping)
+            mapping["profile_series"] = series
+            result["profile_series"] = series
+            result["scope"] += "; measured profile compaction, default geometry only"
         model = out / "model.py"
         model.write_text(source, encoding="utf-8")
         write_json(out / "mapping.json", mapping)
