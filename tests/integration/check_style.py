@@ -41,8 +41,8 @@ def main():
                                 mode = "dark" if dark else "light"
                                 page.evaluate("(dark) => document.documentElement.classList.toggle('dark', dark)", dark)
                                 page.wait_for_timeout(100)
-                                _check(page, dark)
                                 page.screenshot(path=str(output / f"{name}-{size}-{mode}.png"))
+                                _check(page, dark)
                             page.close()
                 finally:
                     browser.close()
