@@ -4,6 +4,8 @@ from collections import defaultdict
 import math
 import re
 
+from ..model import feature_component
+
 
 def propose_sharing(snapshot: dict, recognition: dict, mapping: dict) -> list:
     """Identify cylinder-cut diameter families with explicit expression evidence.
@@ -36,8 +38,13 @@ def propose_sharing(snapshot: dict, recognition: dict, mapping: dict) -> list:
             continue
         definitions = [details[i]["definition"] for i in ids]
         first = definitions[0]
+        try:
+            owners = {feature_component(details[i], snapshot.get("components", [])) for i in ids}
+        except ValueError:
+            continue
+        if len(owners) != 1:
+            continue
         if any(d["operation"] != "cut" or d["axis"] != first["axis"]
-               or d["component"] != first["component"]
                or d.get("participants") != first.get("participants")
                for d in definitions):
             continue
