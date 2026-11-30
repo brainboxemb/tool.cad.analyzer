@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 from cad_analyzer.model import read_json
-from cad_analyzer.probe import run_probe
+from modules.ci.probe import run_probe
 from cad_analyzer.reporting import report
 from cad_analyzer.adapters.solidcraft import write_json
 
