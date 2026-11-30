@@ -25,8 +25,14 @@ def qualify_shared_diameter(
     if sha256(native) != digest:
         raise ValueError("Native source differs from captured snapshot")
     baseline_result = json.loads((baseline / "reproduction.json").read_text())
-    if baseline_result["source_sha256"] != digest or baseline_result["status"] != "pass":
-        raise ValueError("A passing independent baseline is required")
+    if baseline_result["source_sha256"] != digest:
+        raise ValueError("Independent baseline belongs to another native source")
+    if (len(feature_ids) < 2 or any(type(i) is not int or i < 0 for i in feature_ids)
+            or len(set(feature_ids)) != len(feature_ids)):
+        raise ValueError("Select at least two unique native feature IDs")
+    if (type(diameter_mm) not in (int, float) or not math.isfinite(diameter_mm)
+            or diameter_mm <= 0):
+        raise ValueError("Expected a finite positive edit diameter")
     out.mkdir(parents=True, exist_ok=False)
     result = {
         "schema": "forge-parameter-review/1",
@@ -37,6 +43,8 @@ def qualify_shared_diameter(
         "edit": {"new_diameter_mm": diameter_mm},
     }
     try:
+        if baseline_result["status"] != "pass":
+            raise ValueError("A passing independent baseline is required")
         default = reproduce(native, snapshot, out / "default", cli=cli,
                             shared_diameter_features=feature_ids)
         result["default_reproduction"] = default
