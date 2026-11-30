@@ -46,6 +46,9 @@ def main():
                         assert archive.read("steps/" + step["image"]) == (data / "steps" / step["image"]).read_bytes()
         if owner == "wall-hook":
             assert row["forge_reproduction"] == "pass", row
+            assert row["forge_parameter_review"] == "no_candidate", row
+            review = json.loads((data / "reproduction/parametric/review.json").read_text())
+            assert review["status"] == "no_candidate" and review["proposals"] == []
             reproduction = data / "reproduction"
             result = json.loads((reproduction / "reproduction.json").read_text())
             assert result["source_sha256"] == row["sha256"]
@@ -66,6 +69,7 @@ def main():
                 assert archive.read("reproduction/comparison.json") == (reproduction / "comparison.json").read_bytes()
         else:
             assert "forge_reproduction" not in row
+            assert "forge_parameter_review" not in row
         assert hashlib.sha256((data / "model.sc").read_bytes()).hexdigest() == row["sha256"]
         assert (data / "preview.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
         for filename in ("preview.png", "model.sc", "report/snapshot.json", "report/hints.json", "report/recognition.json", "report/design-context.md", "capture/capture.json"):
