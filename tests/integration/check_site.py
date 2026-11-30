@@ -50,13 +50,18 @@ def main():
             result = json.loads((reproduction / "reproduction.json").read_text())
             assert result["source_sha256"] == row["sha256"]
             assert result["checks_passed"] == result["checks_total"] == 10
+            assert result["surface_status"] == "pass"
+            assert result["surface_max_mm"] <= 0.05
             assert hashlib.sha256((reproduction / "model.sc").read_bytes()).hexdigest() == result["candidate_sha256"]
             assert f"{rev}-reproduction/" in html
             detail = (path.parent.parent / f"{rev}-reproduction/index.html").read_text()
             assert "Generated Forge model" in detail and "Native measurement and history checks" in detail
             assert "reproduction/preview.png" in detail and "reproduction/model.py" in detail
             assert "reproduction/model.sc" in detail
+            assert "Independent sampled surface verification" in detail
+            assert "reproduction/surface.json" in detail
             with ZipFile(data / "analysis.zip") as archive:
+                assert archive.read("reproduction/surface.json") == (reproduction / "surface.json").read_bytes()
                 assert archive.read("reproduction/model.py") == (reproduction / "model.py").read_bytes()
                 assert archive.read("reproduction/comparison.json") == (reproduction / "comparison.json").read_bytes()
         else:
